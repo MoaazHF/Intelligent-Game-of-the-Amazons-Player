@@ -208,7 +208,7 @@ The `.excalidraw` files open at excalidraw.com (menu, Open) for editing.
 |---|---|
 | `tests/test_game_state.py` | 2,176 moves at the start; `unmake` restores the board for every start move; the arrow may land on the vacated square; pieces block amazons and arrows; game-over detection; 50 random games with only legal moves (every move is in the legal list, the source holds the mover's amazon, the target and arrow squares are empty, at most 92 moves, one arrow per move); board notation |
 | `tests/test_evaluate.py` | Mobility and BFS distances on hand-made positions; a trapped amazon gives the exact expected score; the start position scores 0; the score for one side equals minus the score for the other |
-| `test_search.py` | Alpha-Beta returns the same move and value as Minimax; it searches fewer nodes; ordering searches fewer nodes; the state is restored after a search; the time limit is kept; a forced win is found |
+| `tests/test_search.py` | Alpha-Beta returns the same move and value as Minimax; it searches fewer nodes; ordering searches fewer nodes; the state is restored after a search; the time limit is kept; a forced win is found |
 
 ## 9. Development platform
 
@@ -226,9 +226,9 @@ Run:
 Setup differs by operating system (on Ubuntu the command is `python3`, on Windows `py`); the README gives the steps for each. After the virtual environment is active:
 
 ```
-python gui.py                    # window
-python play.py human ai          # terminal; players: human, ai, random
-python experiments.py            # all experiments, results in results/
+python src/main.py               # window
+python src/play.py human ai      # terminal; players: human, ai, random
+python src/experiments.py        # all experiments, results in results/
 python -m pytest                 # tests
 ```
 

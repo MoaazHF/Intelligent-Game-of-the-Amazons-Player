@@ -1,14 +1,14 @@
 """Terminal play and the random player. Owner: Alaa.
 
-Usage:  python play.py [white] [black] [--time SECONDS]
+Usage:  python src/play.py [white] [black] [--time SECONDS]
         players: human, ai, random   (default: human ai)
 A human move is typed as three cells: from to arrow, for example  d1 d7 g7
 """
 import argparse
 import random
 
-from game_state import GameState, EMPTY, WHITE, BLACK, ARROW, SIZE, parse_cell, move_name
-from search import best_move
+from game.game_state import GameState, EMPTY, WHITE, BLACK, ARROW, SIZE, parse_cell, move_name
+from brain.search import best_move
 
 SYMBOL = {EMPTY: ".", WHITE: "W", BLACK: "B", ARROW: "x"}
 

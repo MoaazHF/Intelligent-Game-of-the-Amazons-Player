@@ -1,7 +1,7 @@
 """Tests for the game rules. Owner: Alaa."""
 import random
 
-from game_state import (GameState, EMPTY, WHITE, BLACK, ARROW, SIZE,
+from game.game_state import (GameState, EMPTY, WHITE, BLACK, ARROW, SIZE,
                         cell_name, parse_cell, move_name)
 from play import random_move
 

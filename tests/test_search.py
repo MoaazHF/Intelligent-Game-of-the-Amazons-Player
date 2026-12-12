@@ -1,15 +1,11 @@
-import os
 import random
-import sys
 import time
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
-import search
-from evaluate import evaluate_h1, evaluate_h2
-from game_state import GameState
+from brain import search
+from brain.evaluate import evaluate_h1, evaluate_h2
+from game.game_state import GameState
 
 BRANCH = 6
 TREE_DEPTH = 8 

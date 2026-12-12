@@ -5,7 +5,7 @@
 
 
 
-from game_state import EMPTY, WHITE, BLACK, ARROW
+from game.game_state import EMPTY, WHITE, BLACK, ARROW
 
 DIRECTIONS=[(-1,-1),(-1,0),(-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 NEIGHBOURS=[]
