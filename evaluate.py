@@ -61,7 +61,9 @@ def _mobility_for_color(cells, amazon_positions):
 INF = 999999   # CONSTANT FOR UNVISITED SQUARES
 
 
-def _queen_bfs_distances(cells, amazon_positions):
+def _bfs_distances(cells, amazon_positions, king=False):
+    """One step = one queen move (slide any distance), or one king move
+    (one square) when king=True. Queen: Heuristic 1, king: Heuristic 2."""
 
     size = SIZE  # the board is a flat list of 100 cells: cell = row * 10 + col
     dist = [[INF for _ in range(size)] for _ in range(size)]
@@ -86,6 +88,8 @@ def _queen_bfs_distances(cells, amazon_positions):
                 if dist[row][column] == INF:
                     dist[row][column] = next_distance
                     queue.append((row, column))
+                if king:
+                    break   # a king takes only one step in each direction
                 row += direction_r 
                 column += direction_c
 
@@ -102,14 +106,13 @@ def _queen_bfs_distances(cells, amazon_positions):
 # and we evaluate the row and column then we return the
 
 
-
-
-
 W1 = 1.0   # weight of territory (experiments.py changes these to compare weights)
 W2 = 0.2   # weight of mobility
 
 
-def evaluate(state, color):
+def evaluate(state, color, king=False):
+    """Heuristic 1 by default (queen-move territory); king=True counts
+    territory in king moves instead (Heuristic 2)."""
 
     if color == WHITE:
         opponent = BLACK
@@ -124,8 +127,8 @@ def evaluate(state, color):
     opp_mobility = _mobility_for_color(cells, opp_amazons)
     TOTAL_mobility = my_mobility - opp_mobility
 
-    my_dist = _queen_bfs_distances(cells, my_amazons)
-    opp_dist = _queen_bfs_distances(cells, opp_amazons)
+    my_dist = _bfs_distances(cells, my_amazons, king)
+    opp_dist = _bfs_distances(cells, opp_amazons, king)
     territory = 0
     for row in range(size):
         for column in range(size):
@@ -136,3 +139,12 @@ def evaluate(state, color):
                     territory = territory -1
 
     return W1 * territory + W2 * TOTAL_mobility
+
+
+# Heuristic 1: territory counted in queen moves (+ mobility)
+evaluate_h1 = evaluate
+
+
+def evaluate_h2(state, color):
+    """Heuristic 2: territory counted in king moves (+ mobility)."""
+    return evaluate(state, color, king=True)

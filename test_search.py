@@ -3,9 +3,13 @@ import random
 import sys
 import time
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import search
+from evaluate import evaluate_h1, evaluate_h2
+from game_state import GameState
 
 BRANCH = 6
 TREE_DEPTH = 8 
@@ -128,3 +132,31 @@ def test_finds_forced_win():
 
     s = WinState()
     assert search.best_move(s, 1.0, evaluate_fn=lambda st, c: 0, order_fn=fake_order) == 3
+
+
+def _real_positions(n, max_moves=15):
+    """Real Amazons positions: random play until few legal moves are left."""
+    rng = random.Random(361)
+    found = []
+    while len(found) < n:
+        s = GameState()
+        while not s.is_over():
+            moves = s.legal_moves()
+            if len(moves) <= max_moves:
+                found.append(s)
+                break
+            s.make(rng.choice(moves))
+    return found
+
+
+@pytest.mark.parametrize("heuristic", [evaluate_h1, evaluate_h2])
+def test_alphabeta_matches_minimax_with_each_heuristic(heuristic):
+    mm_total = ab_total = 0
+    for s in _real_positions(5):
+        mm = search.search_fixed_depth(s, 2, "minimax", False, heuristic)
+        ab = search.search_fixed_depth(s, 2, "alphabeta", False, heuristic)
+        assert mm[:2] == ab[:2]      # same move, same value
+        assert ab[2] <= mm[2]
+        mm_total += mm[2]
+        ab_total += ab[2]
+    assert ab_total < mm_total       # pruning really happened

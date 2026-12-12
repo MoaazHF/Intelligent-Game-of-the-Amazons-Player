@@ -26,10 +26,50 @@ def test_mobility_of_a_corner_amazon_on_an_empty_board():
 
 def test_queen_distances_from_a_corner():
     s = board(white=[0])
-    dist = ev._queen_bfs_distances(s.cells, [(0, 0)])
+    dist = ev._bfs_distances(s.cells, [(0, 0)])
     assert dist[0][0] == 0
     assert dist[9][9] == 1          # one diagonal move
     assert dist[1][9] == 2          # not on a queen line from a10
+
+
+def test_king_distances_from_a_corner():
+    s = board(white=[0])
+    dist = ev._bfs_distances(s.cells, [(0, 0)], king=True)
+    assert dist[9][9] == 9          # nine diagonal steps
+    assert dist[1][9] == 9          # nine steps right (one of them also goes down)
+    assert dist[3][1] == 3
+
+
+def test_king_distance_goes_around_arrows():
+    # Arrows on b10 and b9 block the way right from a10.
+    # King: a10 -> a9 -> b8 -> c9 -> c10 = 4. Queen: a10 -> a8 -> c8 -> c10 = 3.
+    s = board(white=[0], arrows=[1, 11])
+    assert ev._bfs_distances(s.cells, [(0, 0)], king=True)[0][2] == 4
+    assert ev._bfs_distances(s.cells, [(0, 0)])[0][2] == 3
+
+
+def test_h1_is_evaluate():
+    assert ev.evaluate_h1 is ev.evaluate
+
+
+def test_h1_and_h2_differ():
+    # White in the corner, Black near the centre: in king steps Black reaches
+    # far more squares first than in queen moves.
+    s = board(white=[0], black=[23])
+    assert ev.evaluate_h2(s, WHITE) < ev.evaluate_h1(s, WHITE)
+
+
+def test_h2_start_position_is_balanced():
+    s = GameState()
+    assert ev.evaluate_h2(s, WHITE) == 0 and ev.evaluate_h2(s, BLACK) == 0
+
+
+def test_h2_score_for_one_side_is_minus_the_score_for_the_other():
+    rng = random.Random(7)
+    s = GameState()
+    for _ in range(20):
+        s.make(rng.choice(s.legal_moves()))
+        assert ev.evaluate_h2(s, WHITE) == pytest.approx(-ev.evaluate_h2(s, BLACK))
 
 
 def test_start_position_is_balanced():
