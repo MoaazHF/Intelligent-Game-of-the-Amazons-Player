@@ -78,7 +78,7 @@ H1 vs H2 games were an extra experiment, not required by the rubric.
 
 **Acceptance criteria:**
 - [ ] Every rubric line has a matching heading
-- [ ] Every number matches a CSV in `results/`
+- [ ] Every number matches a CSV in `results/csvs/`
 - [ ] Testing section count updated
 
 **Verification:** Compare headings to the rubric list; compare numbers to the CSVs

@@ -67,7 +67,7 @@ Run, with the environment active:
 ```
 python src/main.py               # game window
 python src/play.py human ai      # terminal; players: human, ai, random
-python src/experiments.py        # six experiments, CSV and charts in results/
+python src/experiments.py        # six experiments: charts in results/analytics/, data in results/csvs/
 python -m pytest                 # tests
 ```
 
@@ -87,7 +87,7 @@ Total work for the five positions at depth 3:
 | Alpha-Beta | 180,451 | 24.4 s | 202,629 | 20.3 s |
 | Alpha-Beta with move ordering | 16,015 | 1.8 s | not measured | not measured |
 
-![Nodes and time for each algorithm with each heuristic, at depths 1 to 3](results/exp6_heuristics_search.png)
+![Nodes and time for each algorithm with each heuristic, at depths 1 to 3](results/analytics/exp6_heuristics_search.png)
 
 - Alpha-Beta returned the same move and value as Minimax in every search.
 - At depth 3, Alpha-Beta visited 23% of Minimax's nodes with H1 and 26% with H2.
@@ -97,7 +97,7 @@ Total work for the five positions at depth 3:
 
 ### Depth reached in a time limit
 
-![Average depth reached for time limits from 0.1 to 2 seconds](results/exp3_iterative_deepening.png)
+![Average depth reached for time limits from 0.1 to 2 seconds](results/analytics/exp3_iterative_deepening.png)
 
 In one second, the AI searches 3 to 4 turns ahead late in the game. At the start position, depth 1 alone takes about two seconds.
 
@@ -214,7 +214,7 @@ Example with H1, two amazons per side: White reaches 32 squares first and Black 
 src/
   main.py               opens the game window
   play.py               terminal game and the random player
-  experiments.py        experiments: CSV files and charts in results/
+  experiments.py        runs the experiments
   game/
     game_state.py       rules: board, legal moves, make and unmake
   brain/
@@ -229,7 +229,9 @@ src/
     theme.py            colours and fonts
 tests/                  all tests
 docs/                   report and diagrams
-results/                experiment data and charts
+results/
+  analytics/            experiment charts
+  csvs/                 experiment data
 ```
 
 Dependencies: `game` uses no other package, `brain` uses `game`, and `ui` uses both.
@@ -272,7 +274,7 @@ A cell is `row * 10 + col` (0 to 99). A move is `(from_cell, to_cell, arrow_cell
 
 - [Project report](docs/report.md)
 - [Diagrams](docs/diagrams/): each one as an `.excalidraw` source (open it at excalidraw.com) and an `.svg` copy
-- [Experiment data and charts](results/)
+- [Experiment charts](results/analytics/) and [data](results/csvs/)
 
 1. D. E. Knuth and R. W. Moore, "An Analysis of Alpha-Beta Pruning", *Artificial Intelligence*, vol. 6, no. 4, pp. 293-326, 1975.
 2. P. P. L. M. Hensgens, *A Knowledge-based Approach of the Game of Amazons*, MSc thesis CS 01-09, Universiteit Maastricht, 2001.

@@ -26,7 +26,7 @@ Detailed tasks are in `tasks/todo.md`.
 - [x] Task 4: dropped (extra experiment, not required by the rubric)
 
 ### Checkpoint B
-- [ ] `python src/experiments.py 6` writes CSVs and PNGs to `results/`
+- [ ] `python src/experiments.py 6` writes PNGs to `results/analytics/` and CSVs to `results/csvs/`
 
 ### Phase 3: GUI and report
 - [x] Task 5: GUI selectors for heuristic and algorithm, time per move shown, spinbox input checked

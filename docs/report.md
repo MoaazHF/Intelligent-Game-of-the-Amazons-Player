@@ -70,7 +70,7 @@ The strong programs differ from ours mainly in search width: they examine only a
 The program searches instead of learning, so it needs no labelled dataset. Two kinds of data are used:
 
 1. Test positions. `make_positions` in `experiments.py` plays random moves from the start position and keeps the position as soon as the side to move has between 15 and 40 legal moves. The random seed is fixed (361), so every run and every experiment uses the same positions.
-2. Game records. Every game played in experiments 4 and 5 is saved move by move in `results/games_exp4.csv` and `results/games_exp5.csv` with the columns `game_id, move_number, colour, from_cell, to_cell, arrow_cell`.
+2. Game records. Every game played in experiments 4 and 5 is saved move by move in `results/csvs/games_exp4.csv` and `results/csvs/games_exp5.csv` with the columns `game_id, move_number, colour, from_cell, to_cell, arrow_cell`.
 
 Hand-made positions in `tests/test_evaluate.py` are used to check the evaluation function against values computed by hand.
 
@@ -105,7 +105,7 @@ The board is a list of 100 integers (`cell = row * 10 + col`) with the values `E
 
 Alpha-Beta chose the same move with the same value as Minimax in every case, as the theory requires. At depth 1 nothing can be pruned. The saving grows with depth: at depth 3 Alpha-Beta searched less than a quarter of the nodes.
 
-![Experiment 1](../results/exp1_minimax_vs_alphabeta.png)
+![Experiment 1](../results/analytics/exp1_minimax_vs_alphabeta.png)
 
 ### 6.3 Move ordering
 
@@ -120,7 +120,7 @@ Alpha-Beta chose the same move with the same value as Minimax in every case, as 
 
 The value found was the same in every case. Ordering reduced the nodes searched at depth 3 by a factor of about 11, which agrees with paper [1]: pruning depends on searching the best moves first.
 
-![Experiment 2](../results/exp2_move_ordering.png)
+![Experiment 2](../results/analytics/exp2_move_ordering.png)
 
 ### 6.4 Iterative deepening under a time limit
 
@@ -140,7 +140,7 @@ The value found was the same in every case. Ordering reduced the nodes searched 
 
 With 15 to 40 moves per position the search reaches depth 3 to 4 within one second. At the start position, even depth 1 needs about 2 seconds, because every one of the 2,176 moves must be generated, ordered and evaluated. This is the cost of a full-width search in Amazons, and the reason strong programs use selective search (papers [2] and [3]).
 
-![Experiment 3](../results/exp3_iterative_deepening.png)
+![Experiment 3](../results/analytics/exp3_iterative_deepening.png)
 
 ### 6.5 Evaluation function
 
@@ -162,7 +162,7 @@ The score for one side is always the negative of the score for the other, and th
 | Random player | 10 | 100% |
 | Depth-1 greedy player (best evaluation after one move, no time limit) | 10 | 100% |
 
-![Experiment 4](../results/exp4_win_rate.png)
+![Experiment 4](../results/analytics/exp4_win_rate.png)
 
 **Experiment 5: evaluation weights.** The AI played 10 games against the depth-1 greedy player with each weight setting.
 
@@ -174,7 +174,7 @@ The score for one side is always the negative of the score for the other, and th
 
 Territory decides the game. With mobility alone, the deeper search lost every game to a one-move player that uses territory: keeping amazons free to move does not stop the opponent from walling off larger regions. With only 10 games per setting, the test cannot separate "territory only" from "both"; more games would be needed to measure the value of the small mobility term.
 
-![Experiment 5](../results/exp5_weights.png)
+![Experiment 5](../results/analytics/exp5_weights.png)
 
 ## 7. Analysis and design diagrams
 

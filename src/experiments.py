@@ -37,8 +37,9 @@ HEURISTICS = [("H1", evaluate_h1), ("H2", evaluate_h2)]   # queen-move, king-mov
 # ----------------------------------------------------------------- helpers
 
 def save_csv(name, header, rows):
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    path = os.path.join(RESULTS_DIR, name)
+    folder = os.path.join(RESULTS_DIR, "csvs")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name)
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(header)
@@ -47,8 +48,9 @@ def save_csv(name, header, rows):
 
 
 def save_chart(fig, name):
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    path = os.path.join(RESULTS_DIR, name)
+    folder = os.path.join(RESULTS_DIR, "analytics")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, name)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
