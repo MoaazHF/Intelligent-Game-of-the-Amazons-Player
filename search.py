@@ -1,4 +1,5 @@
 import time
+from heapq import nsmallest
 
 
 try:
@@ -21,9 +22,19 @@ class _Timeout(Exception):
     """Raised inside the search when the time limit is reached."""
 
 
+LEAF = {"kids": [], "searched": 0, "total": 0, "alpha": None, "beta": None}
+
+
+def _thin(node):
+    """Keep only the best line under a node, so a recorded tree stays small at any depth."""
+    while node["kids"]:
+        del node["kids"][1:]
+        node = node["kids"][0]
+
+
 class _Searcher:
     def __init__(self, root_color, evaluate_fn, order_fn,
-                 deadline=None, use_ordering=True):
+                 deadline=None, use_ordering=True, trace=None, stop=None):
         self.root = root_color
         self.evaluate = evaluate_fn
         self.order = order_fn
@@ -31,12 +42,31 @@ class _Searcher:
         self.use_ordering = use_ordering
         self.nodes = 0
         self.partial_best = None
+        self.trace = trace          # called after each root move (GUI tree window)
+        self.stop = stop            # threading.Event: set it to abandon the search
+        self.below = LEAF           # what was found under the node searched last, when tracing
 
     
     def _tick(self):
         self.nodes += 1
         if self.deadline is not None and time.perf_counter() >= self.deadline:
             raise _Timeout
+        if self.stop is not None and self.stop.is_set():
+            raise _Timeout
+
+    def _record(self, kids, move, value, depth, alpha, beta):
+        """Tracing: note one searched child of a node at `depth`. A value outside the
+        (alpha, beta) window is only a limit, because the search below was cut short."""
+        bound = "" if depth == 1 or alpha < value < beta else "\u2264" if value <= alpha else "\u2265"
+        kids.append({"move": move, "value": value, "bound": bound, **self.below})
+
+    def _close(self, kids, total, alpha, beta, sign):
+        """Tracing: a node is finished. Keep its 3 best children (sign: 1 for MIN, -1 for MAX)."""
+        best = nsmallest(3, kids, key=lambda k: sign * k["value"])
+        for node in best[1:]:
+            _thin(node)
+        self.below = {"kids": best, "searched": len(kids), "total": total,
+                      "alpha": alpha, "beta": beta}
 
     def _terminal(self, state, depth):
         """The player to move has no legal move and loses.
@@ -86,6 +116,7 @@ class _Searcher:
     # -- Alpha-Beta --
     def alphabeta(self, state, depth, alpha, beta):
         self._tick()
+        self.below = LEAF
         if depth == 0:
             if state.is_over():
                 return self._terminal(state, depth)
@@ -96,6 +127,7 @@ class _Searcher:
             return self._terminal(state, depth)
         if self.use_ordering:
             moves = self.order(state, moves)
+        kids = []
 
         if state.turn == self.root:
             best = -INF
@@ -105,12 +137,16 @@ class _Searcher:
                     v = self.alphabeta(state, depth - 1, alpha, beta)
                 finally:
                     state.unmake(m)
+                if self.trace:
+                    self._record(kids, m, v, depth, alpha, beta)
                 if v > best:
                     best = v
                 if best > alpha:
                     alpha = best
                 if alpha >= beta:
                     break
+            if self.trace:
+                self._close(kids, len(moves), alpha, beta, -1)
             return best
         best = INF
         for m in moves:
@@ -119,12 +155,16 @@ class _Searcher:
                 v = self.alphabeta(state, depth - 1, alpha, beta)
             finally:
                 state.unmake(m)
+            if self.trace:
+                self._record(kids, m, v, depth, alpha, beta)
             if v < best:
                 best = v
             if best < beta:
                 beta = best
             if alpha >= beta:
                 break
+        if self.trace:
+            self._close(kids, len(moves), alpha, beta, 1)
         return best
 
     # -- the root (MAX) level, shared by both algorithms --
@@ -134,7 +174,7 @@ class _Searcher:
         Minimax and Alpha-Beta choose the same move."""
         alpha, beta = -INF, INF
         best_move, best_val = None, -INF
-        for m in moves:
+        for index, m in enumerate(moves, 1):
             state.make(m)
             try:
                 if prune:
@@ -146,6 +186,11 @@ class _Searcher:
             if v > best_val:
                 best_val, best_move = v, m
                 self.partial_best = m
+            if self.trace:
+                found = []
+                self._record(found, m, v, depth, alpha, beta)
+                self.trace({"depth": depth, "index": index, "count": len(moves),
+                            "nodes": self.nodes, "node": found[0]})
             if prune and v > alpha:
                 alpha = v
         return best_move, best_val
@@ -180,7 +225,7 @@ def search_fixed_depth(state, depth, algorithm="alphabeta", use_ordering=True,
 # Main entry point: iterative deepening + Alpha-Beta under a time limit
 
 def best_move(state, time_limit, max_depth=None, use_ordering=True,
-              stats=None, evaluate_fn=None, order_fn=None):
+              stats=None, evaluate_fn=None, order_fn=None, trace=None, stop=None):
     """Return the AI's move for state.turn within `time_limit` seconds.
 
     Searches depth 1, 2, 3, ... with Alpha-Beta. When time runs out, the
@@ -191,6 +236,8 @@ def best_move(state, time_limit, max_depth=None, use_ordering=True,
       max_depth     stop after this depth even if time is left
       use_ordering  turn move ordering on/off (for the experiments)
       stats         a dict; filled with 'depth', 'nodes', 'value', 'time'
+      trace         a function; called with a dict after each root move is searched
+      stop          a threading.Event; setting it ends the search at once
     """
     start = time.perf_counter()
     evaluate_fn = evaluate_fn or _default_evaluate
@@ -202,7 +249,7 @@ def best_move(state, time_limit, max_depth=None, use_ordering=True,
 
     deadline = start + time_limit if time_limit is not None else None
     searcher = _Searcher(state.turn, evaluate_fn, order_fn, deadline,
-                         use_ordering)
+                         use_ordering, trace, stop)
 
     best = moves[0]
     best_val = None
