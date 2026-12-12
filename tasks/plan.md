@@ -22,7 +22,7 @@ Detailed tasks are in `tasks/todo.md`.
 - [x] `python -m pytest` passes
 
 ### Phase 2: Experiments
-- [ ] Task 3: Exp 6, Minimax vs Alpha-Beta for H1 and H2 (nodes, time, move)
+- [x] Task 3: Exp 6, Minimax vs Alpha-Beta for H1 and H2 (nodes, time, move)
 - [ ] Task 4: Exp 7, H1 vs H2 games and cost per evaluation
 
 ### Checkpoint B

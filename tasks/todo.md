@@ -32,9 +32,9 @@
 **Description:** For H1 and H2, depths 1 to 3, ordering off: Minimax nodes and time, Alpha-Beta nodes and time, same move. Save `exp6_heuristics_search.csv` and a grouped bar chart of nodes.
 
 **Acceptance criteria:**
-- [ ] CSV has a row per (heuristic, position, depth)
-- [ ] Chart shows the four series: MM-H1, AB-H1, MM-H2, AB-H2
-- [ ] Same move = true for every row
+- [x] CSV has a row per (heuristic, position, depth)
+- [x] Chart shows the four series: MM-H1, AB-H1, MM-H2, AB-H2
+- [x] Same move = true for every row
 
 **Verification:** `python experiments.py 6 --positions 2` runs; the full run is done once for the report
 **Dependencies:** 1
