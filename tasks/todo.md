@@ -36,7 +36,7 @@
 - [x] Chart shows the four series: MM-H1, AB-H1, MM-H2, AB-H2
 - [x] Same move = true for every row
 
-**Verification:** `python experiments.py 6 --positions 2` runs; the full run is done once for the report
+**Verification:** `python src/experiments.py 6 --positions 2` runs; the full run is done once for the report
 **Dependencies:** 1
 **Files:** `experiments.py`
 **Scope:** S
@@ -45,7 +45,7 @@
 H1 vs H2 games were an extra experiment, not required by the rubric.
 
 ## Checkpoint B
-- [ ] Full `python experiments.py 6` done; results committed
+- [ ] Full `python src/experiments.py 6` done; results committed
 - [ ] Review the numbers before writing the report
 
 ## Task 5: GUI, heuristic and algorithm choice
@@ -56,7 +56,7 @@ H1 vs H2 games were an extra experiment, not required by the rubric.
 - [x] Each AI log line shows algorithm, heuristic, depth, nodes and time
 - [x] Entering "abc" in the time box does not crash the GUI
 
-**Verification:** `python gui.py`, manual check; `python -m pytest` still passes
+**Verification:** `python src/main.py`, manual check; `python -m pytest` still passes
 **Dependencies:** 1
 **Files:** `gui.py`
 **Scope:** S

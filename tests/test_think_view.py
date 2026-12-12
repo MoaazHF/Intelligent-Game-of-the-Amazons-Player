@@ -3,8 +3,8 @@ import random
 
 import pytest
 
-from game_state import GameState
-from search import best_move, search_fixed_depth
+from game.game_state import GameState
+from brain.search import best_move, search_fixed_depth
 
 
 def small_position(seed):
@@ -67,7 +67,7 @@ def test_every_recorded_node_is_true(depth, algorithm):
 
 def test_window_follows_an_ai_turn():
     tk = pytest.importorskip("tkinter")
-    import gui
+    from ui import gui
     try:
         root = tk.Tk()
     except tk.TclError:

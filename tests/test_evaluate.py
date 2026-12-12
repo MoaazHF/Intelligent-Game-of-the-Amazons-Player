@@ -3,8 +3,8 @@ import random
 
 import pytest
 
-import evaluate as ev
-from game_state import GameState, EMPTY, WHITE, BLACK, ARROW, SIZE
+from brain import evaluate as ev
+from game.game_state import GameState, EMPTY, WHITE, BLACK, ARROW, SIZE
 
 
 def board(white=(), black=(), arrows=()):

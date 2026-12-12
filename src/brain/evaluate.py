@@ -1,5 +1,5 @@
 from collections import deque
-from game_state import EMPTY, WHITE, BLACK, ARROW, SIZE
+from game.game_state import EMPTY, WHITE, BLACK, ARROW, SIZE
 
 Directions = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 

@@ -4,9 +4,9 @@ import tkinter as tk
 from heapq import nlargest
 from tkinter import ttk
 
-from game_state import move_name
-from search import INF, WIN_SCORE
-from theme import FIELD, INK, SECONDARY, figure_font, font
+from game.game_state import move_name
+from brain.search import INF, WIN_SCORE
+from ui.theme import FIELD, INK, SECONDARY, figure_font, font
 
 SLOT = 92                    # narrowest column, wide enough for a move name
 LEVEL = 148                  # shortest distance between two rows

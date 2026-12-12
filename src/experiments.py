@@ -10,10 +10,10 @@ import matplotlib
 matplotlib.use("Agg")  # save charts to files, no window needed
 import matplotlib.pyplot as plt
 
-import search
-from evaluate import evaluate_h1, evaluate_h2
-from game_state import GameState, WHITE, BLACK, move_name
-from search import best_move, search_fixed_depth
+from brain import search
+from brain.evaluate import evaluate_h1, evaluate_h2
+from game.game_state import GameState, WHITE, BLACK, move_name
+from brain.search import best_move, search_fixed_depth
 
 RESULTS_DIR = "results"
 SEED = 361
@@ -181,9 +181,8 @@ def exp1_minimax_vs_alphabeta(positions):
 
 def exp2_move_ordering(positions):
     print("\nExperiment 2: Alpha-Beta with and without move ordering")
-    # Make sure search.py really uses ordering.py (it silently falls back
-    # to "no ordering" if ordering.py cannot be imported).
-    if getattr(search._default_order, "__module__", "") != "ordering":
+    # Make sure search.py really uses ordering.py.
+    if getattr(search._default_order, "__module__", "") != "brain.ordering":
         print("  ERROR: search.py is not using ordering.order_moves. "
               "Merge ordering.py first, otherwise this experiment is meaningless.")
         return
@@ -263,7 +262,7 @@ def exp4_win_rate(games):
 def make_evaluate(w_territory, w_mobility):
     """Build an evaluation function with the given weights.
     Adapt this to how evaluate.py is written (ask Marwan)."""
-    import evaluate as ev
+    from brain import evaluate as ev
     if hasattr(ev, "W1") and hasattr(ev, "W2"):
         def f(state, colour):
             old = (ev.W1, ev.W2)

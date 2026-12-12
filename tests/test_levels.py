@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import gui
-from levels_config import LEVELS
+from ui import gui
+from brain.levels_config import LEVELS
 
 
 @pytest.fixture
@@ -136,6 +136,6 @@ def test_clicks_do_nothing_after_the_game_ended(app):
     app.player[gui.WHITE].set("Human")
     app.new_game()
     app.end_game()
-    x, y = app.centre(93)
+    x, y = app.board.centre(93)
     app.on_click(SimpleNamespace(x=x, y=y))
     assert app.sel_from is None

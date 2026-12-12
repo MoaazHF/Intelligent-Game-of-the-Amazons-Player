@@ -1,18 +1,8 @@
 import time
 from heapq import nsmallest
 
-
-try:
-    from evaluate import evaluate as _default_evaluate
-except ImportError:
-    def _default_evaluate(state, color):
-        return 0
-
-try:
-    from ordering import order_moves as _default_order
-except ImportError:
-    def _default_order(state, moves):
-        return moves
+from brain.evaluate import evaluate as _default_evaluate
+from brain.ordering import order_moves as _default_order
 
 INF = float("inf")
 WIN_SCORE = 1_000_000  
