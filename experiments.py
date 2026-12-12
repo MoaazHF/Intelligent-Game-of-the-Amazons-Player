@@ -11,7 +11,8 @@ matplotlib.use("Agg")  # save charts to files, no window needed
 import matplotlib.pyplot as plt
 
 import search
-from game_state import GameState, WHITE, BLACK
+from evaluate import evaluate_h1, evaluate_h2
+from game_state import GameState, WHITE, BLACK, move_name
 from search import best_move, search_fixed_depth
 
 RESULTS_DIR = "results"
@@ -27,6 +28,10 @@ AI_TIME_LIMIT = 0.3          # seconds per AI move in games (exp 4 and 5)
 # Experiment 5: (name, territory weight, mobility weight).
 # "both" uses the weights in evaluate.py (W1 = 1.0, W2 = 0.2).
 WEIGHT_SETS = [("territory only", 1, 0), ("mobility only", 0, 1), ("both", 1, 0.2)]
+
+# Experiment 6: both algorithms with each heuristic.
+EXP6_DEPTHS = (1, 2, 3)
+HEURISTICS = [("H1", evaluate_h1), ("H2", evaluate_h2)]   # queen-move, king-move territory
 
 
 # ----------------------------------------------------------------- helpers
@@ -79,10 +84,11 @@ def make_positions(n, seed=SEED):
     return positions
 
 
-def timed_fixed(state, depth, algorithm, use_ordering):
+def timed_fixed(state, depth, algorithm, use_ordering, evaluate_fn=None):
     t0 = time.perf_counter()
     move, value, nodes = search_fixed_depth(
-        state, depth, algorithm=algorithm, use_ordering=use_ordering)
+        state, depth, algorithm=algorithm, use_ordering=use_ordering,
+        evaluate_fn=evaluate_fn)
     return move, value, nodes, time.perf_counter() - t0
 
 
@@ -293,17 +299,60 @@ def exp5_weights(games):
     save_chart(fig, "exp5_weights.png")
 
 
+def exp6_heuristics(positions):
+    """Minimax and Alpha-Beta with H1 and with H2. Move ordering is off, so the node
+    counts show only the heuristic and the pruning."""
+    print("\nExperiment 6: Minimax and Alpha-Beta with each heuristic")
+    rows = []
+    for name, heuristic in HEURISTICS:
+        for pi, state in enumerate(positions):
+            for d in EXP6_DEPTHS:
+                mm = timed_fixed(state, d, "minimax", False, heuristic)
+                ab = timed_fixed(state, d, "alphabeta", False, heuristic)
+                rows.append([name, pi, d, mm[2], ab[2], round(mm[3], 4), round(ab[3], 4),
+                             move_name(mm[0]), move_name(ab[0]), round(mm[1], 2), round(ab[1], 2),
+                             mm[0] == ab[0] and mm[1] == ab[1]])
+                print(f"  {name}, position {pi}, depth {d}: nodes {mm[2]} vs {ab[2]}, "
+                      f"move {move_name(ab[0])}, same result {rows[-1][-1]}")
+    save_csv("exp6_heuristics_search.csv",
+             ["heuristic", "position", "depth", "minimax_nodes", "alphabeta_nodes",
+              "minimax_time_s", "alphabeta_time_s", "minimax_move", "alphabeta_move",
+              "minimax_value", "alphabeta_value", "same_result"], rows)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+    xs = list(range(len(EXP6_DEPTHS)))
+    series = [("Minimax, H1", "H1", 0, "#1f4e79"), ("Minimax, H2", "H2", 0, "#8fb4d9"),
+              ("Alpha-Beta, H1", "H1", 1, "#b35900"), ("Alpha-Beta, H2", "H2", 1, "#f2b477")]
+    for ax, column, title, ylabel in (
+            (axes[0], 3, "Nodes searched", "average nodes (log scale)"),
+            (axes[1], 5, "Time", "average seconds (log scale)")):
+        for k, (label, name, offset, colour) in enumerate(series):
+            ys = [avg(r[column + offset] for r in rows if r[0] == name and r[2] == d)
+                  for d in EXP6_DEPTHS]
+            ax.bar([x + (k - 1.5) * 0.2 for x in xs], ys, 0.2, label=label, color=colour)
+        ax.set_xticks(xs)
+        ax.set_xticklabels(EXP6_DEPTHS)
+        ax.set_xlabel("depth")
+        ax.set_ylabel(ylabel)
+        ax.set_yscale("log")
+        ax.set_title(title)
+    axes[0].legend()
+    same = sum(1 for r in rows if r[-1])
+    fig.suptitle(f"Each heuristic with each algorithm (same move and value in {same}/{len(rows)} pairs)")
+    save_chart(fig, "exp6_heuristics_search.png")
+
+
 # ---------------------------------------------------------------------- main
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("experiments", nargs="*", type=int, default=[1, 2, 3, 4, 5])
+    parser.add_argument("experiments", nargs="*", type=int, default=[1, 2, 3, 4, 5, 6])
     parser.add_argument("--games", type=int, default=10, help="games per matchup (exp 4, 5)")
-    parser.add_argument("--positions", type=int, default=5, help="test positions (exp 1, 2, 3)")
+    parser.add_argument("--positions", type=int, default=5, help="test positions (exp 1, 2, 3, 6)")
     args = parser.parse_args()
 
     positions = []
-    if set(args.experiments) & {1, 2, 3}:
+    if set(args.experiments) & {1, 2, 3, 6}:
         positions = make_positions(args.positions)
         print("test positions:", [len(p.legal_moves()) for p in positions], "legal moves each")
 
@@ -317,6 +366,8 @@ def main():
         exp4_win_rate(args.games)
     if 5 in args.experiments:
         exp5_weights(args.games)
+    if 6 in args.experiments:
+        exp6_heuristics(positions)
 
 
 if __name__ == "__main__":
