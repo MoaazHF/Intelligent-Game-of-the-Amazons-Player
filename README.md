@@ -1,61 +1,212 @@
 # Intelligent Game of the Amazons Player
 
-AI310/CS361 course project: an AI that plays the Game of the Amazons using Minimax, Alpha-Beta pruning, iterative deepening and a BFS territory evaluation.
+A Python program that plays the Game of the Amazons using Minimax and Alpha-Beta search with two territory heuristics. It also displays its search tree during play.
 
-## How the AI works
+AI310 / CS361 Artificial Intelligence, Fall 2026-2027, Project 7
 
-### 1. One AI turn: iterative deepening (`src/brain/search.py`)
+![An AI against AI game: Alpha-Beta with H1 plays White, Minimax with H2 plays Black](docs/screenshots/gui-game.png)
 
-The AI searches depth 1, then 2, then 3, and so on. When time runs out, it plays the best move from the last depth it finished, so a move is always ready.
+## Contents
 
-```mermaid
-flowchart TD
-    A["GUI: it is the AI's turn"] --> B["best_move(state, time_limit)"]
-    B --> C["depth = 1"]
-    C --> D["Alpha-Beta search to this depth"]
-    D --> E{"Time left?"}
-    E -- yes --> F["Save the best move<br/>depth = depth + 1"]
-    F --> D
-    E -- no --> G["Return the best move from<br/>the last finished depth"]
-    G --> H["GUI: state.make(move), redraw the board"]
+1. [The game](#the-game)
+2. [Features](#features)
+3. [Getting started](#getting-started)
+4. [Results](#results)
+5. [How the brain thinks](#how-the-brain-thinks)
+6. [Project structure](#project-structure)
+7. [Team](#team)
+8. [Documentation and references](#documentation-and-references)
+
+## The game
+
+Two players, 10×10 board, four amazons each. White moves first. Each turn has two parts:
+
+| 1. Move an amazon | 2. Shoot an arrow |
+|---|---|
+| ![Dots mark the squares the selected amazon can reach](docs/screenshots/gui-move-amazon.png) | ![Crosses mark the squares the arrow can reach](docs/screenshots/gui-shoot-arrow.png) |
+| The amazon moves like a chess queen. Dots mark its possible squares. | It then shoots an arrow, which also travels like a queen. Crosses mark the possible targets. |
+
+The arrow blocks its square permanently and is drawn as a sword. A player with no legal move loses; draws are impossible.
+
+The main difficulty is the number of moves: 2,176 at the start, compared with 20 in chess.
+
+## Features
+
+- Human, AI or random player for each side
+- Separate algorithm (Minimax or Alpha-Beta) and heuristic (H1 or H2) for White and Black
+- Three difficulty levels, with adjustable time limit and search depth
+- Move list with algorithm, depth, nodes and time for each AI move
+- "AI thinking" window that displays the search tree
+- Terminal version
+- Six experiments with saved data and charts
+- 65 automated tests
+
+## Getting started
+
+Requirements: Python 3.11 or later, with tkinter.
+
+Ubuntu:
+
+```
+sudo apt install python3-tk python3-venv
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-### 2. Alpha-Beta search: one node (`src/brain/search.py`)
+Windows PowerShell (tkinter is included in the python.org installer):
 
-Each call tries the moves of one position. It applies a move with `make`, searches the opponent's replies one level deeper, and takes the move back with `unmake`. When a move is already proven worse than an option found earlier (`alpha >= beta`), the remaining moves are skipped.
+```
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Run, with the environment active:
+
+```
+python src/main.py               # game window
+python src/play.py human ai      # terminal; players: human, ai, random
+python src/experiments.py        # six experiments, CSV and charts in results/
+python -m pytest                 # tests
+```
+
+In each new terminal, activate the environment first.
+
+## Results
+
+The search experiments use the same five positions, each with 33 to 40 legal moves. A node is one position visited by the search. Times depend on the computer; node counts do not.
+
+### Minimax against Alpha-Beta, with each heuristic
+
+Total work for the five positions at depth 3:
+
+| Search | H1 nodes | H1 time | H2 nodes | H2 time |
+|---|---:|---:|---:|---:|
+| Minimax | 787,709 | 113.0 s | 787,709 | 82.1 s |
+| Alpha-Beta | 180,451 | 24.4 s | 202,629 | 20.3 s |
+| Alpha-Beta with move ordering | 16,015 | 1.8 s | not measured | not measured |
+
+![Nodes and time for each algorithm with each heuristic, at depths 1 to 3](results/exp6_heuristics_search.png)
+
+- Alpha-Beta returned the same move and value as Minimax in every search.
+- At depth 3, Alpha-Beta visited 23% of Minimax's nodes with H1 and 26% with H2.
+- Move ordering reduced this to 2% with H1, with the same value.
+- The heuristic does not change Minimax's node count, because Minimax skips nothing. It does change Alpha-Beta's: H2 needed fewer nodes than H1 at depth 2 and slightly more at depth 3.
+- H2 is cheaper to compute. Minimax took 27% less time with it at depth 3.
+
+### Depth reached in a time limit
+
+![Average depth reached for time limits from 0.1 to 2 seconds](results/exp3_iterative_deepening.png)
+
+In one second, the AI searches 3 to 4 turns ahead late in the game. At the start position, depth 1 alone takes about two seconds.
+
+### Playing strength
+
+Settings: H1, 0.3 seconds per move, alternating colours.
+
+| Opponent | Games won |
+|---|---:|
+| Random player | 10 of 10 |
+| Greedy player (looks one turn ahead) | 10 of 10 |
+
+Both the AI and the greedy player are deterministic, so the ten greedy games are two distinct games, one per colour, each repeated five times.
+
+## How the brain thinks
+
+The brain (`src/brain/`) selects the move with the best outcome, assuming the opponent also plays well. The example below is a real position: White to move, 34 legal moves. The trees are taken from the "AI thinking" window.
+
+<img src="docs/screenshots/thinking-position.png" width="420" alt="The example position, with White to move">
+
+### Step 1. Look ahead with Minimax
+
+The brain tries every move and every reply, then scores the resulting positions. A high score favours White.
+
+| Node | Player | Chooses |
+|---|---|---|
+| MAX (triangle up) | White | the highest score |
+| MIN (triangle down) | Black | the lowest score |
+
+![Minimax search tree at depth 2](docs/screenshots/thinking-minimax.png)
+
+The thick line is the expected play. White chooses `d10-c9/c8`: move from d10 to c9, shoot at c8. Its value is −20.2, and every other move is worse for White.
+
+Cost: 3,033 nodes.
+
+### Step 2. Skip useless branches with Alpha-Beta
+
+![Alpha-Beta search tree at depth 2, with cut branches marked by a double slash](docs/screenshots/thinking-alphabeta.png)
+
+Two values are kept during the search: alpha (α), the best result found so far for MAX, and beta (β), the same for MIN. A branch is abandoned when α ≥ β.
+
+Example, branch `i5-j6/i5`:
+
+1. The first move guarantees White −20.2, so α = −20.2.
+2. Black's first reply in this branch scores −21.0, so the branch is worth at most −21.0.
+3. White already has better. The remaining 86 replies are skipped, marked `//` in the tree.
+
+Cost: 215 nodes, for the same move and value. Both costs include the depth 1 search, and Alpha-Beta also uses the move ordering of step 3.
 
 ```mermaid
 flowchart TD
     S["alphabeta(state, depth, alpha, beta)"] --> T{"depth == 0 or<br/>state.is_over()?"}
-    T -- yes --> V["Return evaluate(state, color)"]
-    T -- no --> M["moves = order_moves(state, state.legal_moves())<br/>best-looking moves first"]
+    T -- yes --> V["Return the score of the position"]
+    T -- no --> M["Sort the legal moves,<br/>best-looking first"]
     M --> L["Take the next move"]
     L --> K["state.make(move)"]
-    K --> R["score = alphabeta(state, depth - 1, alpha, beta)<br/>the opponent's turn"]
+    K --> R["score = alphabeta(state, depth - 1, alpha, beta)"]
     R --> U["state.unmake(move)"]
-    U --> W["Update alpha (our turn) or beta (opponent's turn)"]
+    U --> W["Update alpha (our turn)<br/>or beta (opponent's turn)"]
     W --> P{"alpha >= beta?"}
-    P -- "yes: prune" --> X["Stop: skip the remaining moves"]
+    P -- "yes: prune" --> X["Skip the remaining moves"]
     P -- no --> Q{"More moves?"}
     Q -- yes --> L
     Q -- no --> Y["Return the best score"]
 ```
 
-### 3. Evaluation: territory and mobility (`src/brain/evaluate.py`)
+### Step 3. Search promising moves first (move ordering)
 
-At the depth limit the position is scored. A BFS runs from all four amazons of each side, where one step is one queen move. An empty square belongs to the side that reaches it in fewer moves.
+Alpha-Beta skips more when good moves are searched first. `ordering.py` sorts moves by a quick estimate that favours the centre, free space around the amazon, and arrows next to enemy amazons.
+
+### Step 4. Search deeper until time runs out (iterative deepening)
+
+The brain searches to depth 1, 2, 3 and so on. When time runs out, it plays the best move of the last completed depth.
 
 ```mermaid
 flowchart LR
-    S["state"] --> W["BFS from the 4 white amazons"]
-    S --> B["BFS from the 4 black amazons"]
-    W --> C["Compare the distance to<br/>each empty square"]
-    B --> C
-    C --> T["territory = squares we reach first<br/>minus squares they reach first"]
-    S --> M["mobility = our reachable squares<br/>minus their reachable squares"]
-    T --> E["score = w1 * territory + w2 * mobility"]
-    M --> E
+    A["AI's turn"] --> C["depth = 1"]
+    C --> D["Search to this depth"]
+    D --> E{"Time left?"}
+    E -- yes --> F["Keep the best move,<br/>depth + 1"]
+    F --> D
+    E -- no --> G["Play the best move of<br/>the last finished depth"]
 ```
+
+Move ordering and iterative deepening are enhancements of Alpha-Beta, not separate algorithms.
+
+### Step 5. Score the position (heuristics)
+
+At the depth limit, a heuristic scores the board:
+
+```
+score = 1.0 × territory + 0.2 × mobility
+```
+
+- Territory: empty squares we reach in fewer moves than the opponent, minus the squares they reach first. Distances come from a breadth-first search from all four amazons of each side.
+- Mobility: squares our amazons can move to now, minus the opponent's.
+
+The heuristics differ only in how distance is measured:
+
+| Heuristic | One step is | What it measures |
+|---|---|---|
+| H1 | one queen move, any distance | who arrives in fewer turns |
+| H2 | one king move, one square | who is physically closer |
+
+Both measures come from Lieberum [3]; our formula is a simplified version.
+
+Example with H1, two amazons per side: White reaches 32 squares first and Black 24, so territory = 8.
+
+![Worked example of the territory count with queen moves](docs/diagrams/territory-bfs-example.svg)
 
 ## Project structure
 
@@ -81,62 +232,35 @@ docs/                   report and diagrams
 results/                experiment data and charts
 ```
 
-`game` uses no other package, `brain` uses only `game`, and `ui` uses both.
+Dependencies: `game` uses no other package, `brain` uses `game`, and `ui` uses both.
 
-## Shared interface
+## Team
 
-These names are agreed by the whole team. Do not rename them or change their parameters without the agreement of all six members.
-
-| File | Name | Owner |
+| Member | Part | Agreed interface |
 |---|---|---|
-| `src/game/game_state.py` | `GameState`: `legal_moves()`, `make(move)`, `unmake(move)`, `is_over()` | Moaaz |
-| `src/brain/search.py` | `best_move(state, time_limit)` | Hazem |
-| `src/brain/evaluate.py` | `evaluate(state, color)` | Marwan |
-| `src/brain/ordering.py` | `order_moves(state, moves)` | Mohammed |
-| `src/ui/gui.py` | `main()` | Abdelrahman |
-| `tests/` | test files | Alaa |
+| Moaaz | Game rules | `game_state.py`: `GameState` with `legal_moves()`, `make(move)`, `unmake(move)`, `is_over()` |
+| Hazem | Search: Minimax, Alpha-Beta, iterative deepening | `search.py`: `best_move(state, time_limit)` |
+| Marwan | Evaluation function | `evaluate.py`: `evaluate(state, color)` |
+| Mohammed | Move ordering and experiments | `ordering.py`: `order_moves(state, moves)` |
+| Abdelrahman | Graphical interface and report assembly | `gui.py`: `main()` |
+| Alaa | Tests, random player and terminal play | `tests/`, `play.py` |
+
+Changes to these names or parameters require the agreement of all six members.
 
 A cell is `row * 10 + col` (0 to 99). A move is `(from_cell, to_cell, arrow_cell)`. Square values: `EMPTY, WHITE, BLACK, ARROW = 0, 1, 2, 3`.
 
-## Workflow
+### Workflow
 
-1. Clone the repository and create your own branch, for example `hazem-search`.
-2. Fill in only your own file. If a part you need is not ready, use a simple fake with the same name.
-3. Open a pull request to `main`; another member reviews it before merging.
+1. Create a branch, for example `hazem-search`.
+2. Make the change and run `python -m pytest`.
+3. Open a pull request to `main` for review by another member.
 
-## Run
+## Documentation and references
 
-Needs Python 3.11 or later with tkinter. The command name differs by system: Ubuntu has only `python3`, Windows has `py` (and `python`). Create a virtual environment once; while it is active, `python` works the same on both.
+- [Project report](docs/report.md)
+- [Diagrams](docs/diagrams/): each one as an `.excalidraw` source (open it at excalidraw.com) and an `.svg` copy
+- [Experiment data and charts](results/)
 
-Ubuntu:
-
-```
-sudo apt install python3-tk python3-venv
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Windows (PowerShell; tkinter is included in the python.org installer):
-
-```
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Then, with the environment active (`(.venv)` shows in the prompt):
-
-```
-python src/main.py               # window: human vs AI, AI vs AI, random player
-python src/play.py human ai      # terminal; players: human, ai, random
-python src/experiments.py        # six experiments, CSV and charts in results/
-python -m pytest                 # tests
-```
-
-In a new terminal, activate the environment again first (`source .venv/bin/activate`, or `.venv\Scripts\Activate.ps1` on Windows).
-
-## Report and diagrams
-
-- Report: [docs/report.md](docs/report.md)
-- Diagrams: [docs/diagrams/](docs/diagrams/), each as an `.excalidraw` source (open at excalidraw.com) and an `.svg` copy.
+1. D. E. Knuth and R. W. Moore, "An Analysis of Alpha-Beta Pruning", *Artificial Intelligence*, vol. 6, no. 4, pp. 293-326, 1975.
+2. P. P. L. M. Hensgens, *A Knowledge-based Approach of the Game of Amazons*, MSc thesis CS 01-09, Universiteit Maastricht, 2001.
+3. J. Lieberum, "An Evaluation Function for the Game of Amazons", *Theoretical Computer Science*, vol. 349, no. 2, pp. 230-244, 2005.
