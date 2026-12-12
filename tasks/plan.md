@@ -9,7 +9,7 @@ The rubric grades two separately designed heuristics, Minimax and Alpha-Beta run
 - **Search is not changed.** `search_fixed_depth` and `best_move` already accept `evaluate_fn`.
 - **Heuristic experiments run with move ordering off.** The node counts then show the effect of the heuristic and of pruning without the effect of ordering mixed in.
 - **Iterative deepening and move ordering are described as Alpha-Beta enhancements**, not separate algorithms (the "another algorithm" deduction is 6 marks).
-- **GUI Minimax option** uses `search_fixed_depth(..., "minimax", use_ordering=False)` at the max-depth value. It ignores the time limit, because plain Minimax has no time cut-off.
+- **GUI Minimax option** uses `best_move(..., algorithm="minimax")`, under the same time limit as Alpha-Beta. A fixed depth of 2 would take minutes for one opening move.
 
 ## Task List
 Detailed tasks are in `tasks/todo.md`.
@@ -23,13 +23,13 @@ Detailed tasks are in `tasks/todo.md`.
 
 ### Phase 2: Experiments
 - [x] Task 3: Exp 6, Minimax vs Alpha-Beta for H1 and H2 (nodes, time, move)
-- [ ] Task 4: Exp 7, H1 vs H2 games and cost per evaluation
+- [x] Task 4: dropped (extra experiment, not required by the rubric)
 
 ### Checkpoint B
-- [ ] `python experiments.py 6 7` writes CSVs and PNGs to `results/`
+- [ ] `python experiments.py 6` writes CSVs and PNGs to `results/`
 
 ### Phase 3: GUI and report
-- [ ] Task 5: GUI selectors for heuristic and algorithm, time per move shown, spinbox input checked
+- [x] Task 5: GUI selectors for heuristic and algorithm, time per move shown, spinbox input checked
 - [ ] Task 6: Report section on states, actions and the state space
 - [ ] Task 7: Report sections for H1, H2, Minimax/Alpha-Beta per heuristic, and the discussion
 - [ ] Task 8: README, cover sheet, participation

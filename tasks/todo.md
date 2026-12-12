@@ -41,30 +41,20 @@
 **Files:** `experiments.py`
 **Scope:** S
 
-## Task 4: Exp 7, H1 vs H2 games and evaluation cost
-**Description:** H1-AI against H2-AI, colours alternating, 20 games, 0.3 s per move. Measure the average time per evaluation call for each heuristic on the test positions. Save `exp7_h1_vs_h2.csv`, a chart, and `games_exp7.csv`.
-
-**Acceptance criteria:**
-- [ ] The win rate of each heuristic is recorded
-- [ ] Average microseconds per evaluation for H1 and H2 are recorded
-- [ ] Game records use `GAME_HEADER`
-
-**Verification:** `python experiments.py 7 --games 2` runs
-**Dependencies:** 1
-**Files:** `experiments.py`
-**Scope:** S
+## Task 4: dropped
+H1 vs H2 games were an extra experiment, not required by the rubric.
 
 ## Checkpoint B
-- [ ] Full `python experiments.py 6 7` done; results committed
+- [ ] Full `python experiments.py 6` done; results committed
 - [ ] Review the numbers before writing the report
 
 ## Task 5: GUI, heuristic and algorithm choice
-**Description:** For each AI player add a Heuristic combobox (H1/H2) and an Algorithm combobox (Alpha-Beta/Minimax). Minimax runs `search_fixed_depth(..., "minimax", use_ordering=False)` at max depth (default 2 when it is 0). Show the time taken in the move log. Typed values in the spinboxes that are not numbers are caught and the default is used, with no crash.
+**Description:** For each AI player add a Heuristic combobox (H1/H2) and an Algorithm combobox (Alpha-Beta/Minimax). Minimax runs through `best_move(..., algorithm="minimax")` under the same time limit: at fixed depth 2 one opening move would take minutes. Show the time taken in the move log. Typed values in the spinboxes that are not numbers are caught and the default is used, with no crash.
 
 **Acceptance criteria:**
-- [ ] AI vs AI game runs with each of the 4 combinations
-- [ ] Each AI log line shows algorithm, heuristic, depth, nodes and time
-- [ ] Entering "abc" in the time box does not crash the GUI
+- [x] AI vs AI game runs with each of the 4 combinations
+- [x] Each AI log line shows algorithm, heuristic, depth, nodes and time
+- [x] Entering "abc" in the time box does not crash the GUI
 
 **Verification:** `python gui.py`, manual check; `python -m pytest` still passes
 **Dependencies:** 1

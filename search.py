@@ -82,6 +82,7 @@ class _Searcher:
     
     def minimax(self, state, depth):
         self._tick()
+        self.below = LEAF
         if depth == 0:
             if state.is_over():
                 return self._terminal(state, depth)
@@ -90,6 +91,7 @@ class _Searcher:
         moves = state.legal_moves()
         if not moves:
             return self._terminal(state, depth)
+        kids = []
 
         if state.turn == self.root:
             best = -INF
@@ -99,8 +101,12 @@ class _Searcher:
                     v = self.minimax(state, depth - 1)
                 finally:
                     state.unmake(m)
+                if self.trace:
+                    self._record(kids, m, v, depth, -INF, INF)
                 if v > best:
                     best = v
+            if self.trace:
+                self._close(kids, len(moves), -INF, INF, -1)
             return best
         best = INF
         for m in moves:
@@ -109,8 +115,12 @@ class _Searcher:
                 v = self.minimax(state, depth - 1)
             finally:
                 state.unmake(m)
+            if self.trace:
+                self._record(kids, m, v, depth, -INF, INF)
             if v < best:
                 best = v
+        if self.trace:
+            self._close(kids, len(moves), -INF, INF, 1)
         return best
 
     # -- Alpha-Beta --
@@ -225,7 +235,8 @@ def search_fixed_depth(state, depth, algorithm="alphabeta", use_ordering=True,
 # Main entry point: iterative deepening + Alpha-Beta under a time limit
 
 def best_move(state, time_limit, max_depth=None, use_ordering=True,
-              stats=None, evaluate_fn=None, order_fn=None, trace=None, stop=None):
+              stats=None, evaluate_fn=None, order_fn=None, trace=None, stop=None,
+              algorithm="alphabeta"):
     """Return the AI's move for state.turn within `time_limit` seconds.
 
     Searches depth 1, 2, 3, ... with Alpha-Beta. When time runs out, the
@@ -238,6 +249,7 @@ def best_move(state, time_limit, max_depth=None, use_ordering=True,
       stats         a dict; filled with 'depth', 'nodes', 'value', 'time'
       trace         a function; called with a dict after each root move is searched
       stop          a threading.Event; setting it ends the search at once
+      algorithm     "alphabeta" or "minimax" (the same search without pruning)
     """
     start = time.perf_counter()
     evaluate_fn = evaluate_fn or _default_evaluate
@@ -260,7 +272,8 @@ def best_move(state, time_limit, max_depth=None, use_ordering=True,
         while max_depth is None or depth <= max_depth:
             searcher.partial_best = None
             try:
-                move, val = searcher.search_root(state, moves, depth, True)
+                move, val = searcher.search_root(state, moves, depth,
+                                                 algorithm == "alphabeta")
             except _Timeout:
                 if depth_done == 0 and searcher.partial_best is not None:
                     best = searcher.partial_best

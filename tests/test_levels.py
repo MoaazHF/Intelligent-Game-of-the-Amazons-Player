@@ -29,7 +29,7 @@ def test_level_reaches_best_move(app, monkeypatch, name):
         def __init__(self, target, args, daemon):
             self.start = lambda: target(*args)
 
-    def fake_best_move(state, time_limit, max_depth=None, stats=None, stop=None):
+    def fake_best_move(state, time_limit, max_depth=None, stats=None, stop=None, **search):
         calls.append({"time_limit": time_limit, "max_depth": max_depth})
 
     monkeypatch.setattr(gui.threading, "Thread", InlineThread)
@@ -45,6 +45,39 @@ def test_level_reaches_best_move(app, monkeypatch, name):
 def test_manual_edit_shows_custom(app):
     app.time_limit.set(3.0)
     assert app.level.get() == "Custom"
+
+
+@pytest.mark.parametrize("algorithm", gui.ALGORITHMS)
+@pytest.mark.parametrize("heuristic", gui.HEURISTICS)
+def test_ai_plays_with_the_chosen_algorithm_and_heuristic(app, monkeypatch, algorithm, heuristic):
+    used = []
+    real = gui.best_move
+
+    def spy(*args, **kwargs):
+        used.append((kwargs["algorithm"], kwargs["evaluate_fn"]))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(gui, "best_move", spy)
+    for colour in (gui.WHITE, gui.BLACK):
+        app.player[colour].set("AI")
+        app.algorithm[colour].set(algorithm)
+        app.heuristic[colour].set(heuristic)
+    app.time_limit.set(0.1)
+    app.new_game()
+    run(app, 10, lambda: len(app.log.get_children()) >= 2)
+    assert set(used) == {(gui.ALGORITHMS[algorithm], gui.HEURISTICS[heuristic])}
+    values = app.log.item(app.log.get_children()[0], "values")
+    assert values[3] == f"{algorithm} {heuristic}" and values[6].endswith(" s")
+
+
+@pytest.mark.parametrize("typed", ("abc", "", "-5", "nan", "inf"))
+def test_bad_numbers_fall_back_to_the_default(app, typed):
+    default = LEVELS[gui.DEFAULT_LEVEL]
+    for var in (app.time_limit, app.max_depth):
+        app.root.setvar(str(var), typed)
+    time_limit, max_depth, warning = app.ai_settings()
+    assert (time_limit, max_depth) == (default["time_limit"], default["max_depth"])
+    assert warning
 
 
 def test_latest_move_is_visible_in_the_list(app):
