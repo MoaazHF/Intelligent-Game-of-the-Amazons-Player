@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from game_state import GameState, WHITE, BLACK, ARROW, SIZE, move_name
+from levels_config import LEVELS, DEFAULT_LEVEL
 from search import best_move
 
 SQ = 56                      # square size in pixels
@@ -50,23 +51,40 @@ class AmazonsApp:
                          width=8).grid(row=row, column=1, pady=2)
             self.player[colour] = var
 
-        ttk.Label(side, text="AI time (s)").grid(row=2, column=0, sticky="w")
-        self.time_limit = tk.DoubleVar(value=2.0)
+        ttk.Label(side, text="Difficulty").grid(row=2, column=0, sticky="w")
+        self.level = tk.StringVar(value=DEFAULT_LEVEL)
+        level_box = ttk.Combobox(side, textvariable=self.level, values=tuple(LEVELS),
+                                 state="readonly", width=8)
+        level_box.grid(row=2, column=1, pady=2)
+        level_box.bind("<<ComboboxSelected>>", lambda event: self.apply_level())
+
+        ttk.Label(side, text="AI time (s)").grid(row=3, column=0, sticky="w")
+        self.time_limit = tk.DoubleVar()
         ttk.Spinbox(side, from_=0.1, to=30, increment=0.5, textvariable=self.time_limit,
-                    width=7).grid(row=2, column=1, pady=2)
-        ttk.Label(side, text="Max depth (0 = none)").grid(row=3, column=0, sticky="w")
-        self.max_depth = tk.IntVar(value=0)
-        ttk.Spinbox(side, from_=0, to=10, textvariable=self.max_depth,
                     width=7).grid(row=3, column=1, pady=2)
+        ttk.Label(side, text="Max depth (0 = none)").grid(row=4, column=0, sticky="w")
+        self.max_depth = tk.IntVar()
+        ttk.Spinbox(side, from_=0, to=10, textvariable=self.max_depth,
+                    width=7).grid(row=4, column=1, pady=2)
+        self.apply_level()
+        for var in (self.time_limit, self.max_depth):      # edited by hand: no longer a preset
+            var.trace_add("write", lambda *_: self.level.set("Custom"))
 
         ttk.Button(side, text="New game", command=self.new_game).grid(
-            row=4, column=0, columnspan=2, sticky="ew", pady=(8, 2))
+            row=5, column=0, columnspan=2, sticky="ew", pady=(8, 2))
         self.status = ttk.Label(side, text="", wraplength=220)
-        self.status.grid(row=5, column=0, columnspan=2, sticky="w", pady=8)
+        self.status.grid(row=6, column=0, columnspan=2, sticky="w", pady=8)
 
-        ttk.Label(side, text="Moves").grid(row=6, column=0, sticky="w")
+        ttk.Label(side, text="Moves").grid(row=7, column=0, sticky="w")
         self.log = tk.Listbox(side, height=18, width=34)
-        self.log.grid(row=7, column=0, columnspan=2)
+        self.log.grid(row=8, column=0, columnspan=2)
+
+    def apply_level(self):
+        """Copy the chosen preset into the two AI settings; the next AI move uses them."""
+        name = self.level.get()
+        self.time_limit.set(LEVELS[name]["time_limit"])
+        self.max_depth.set(LEVELS[name]["max_depth"] or 0)
+        self.level.set(name)            # the two set() calls above marked it "Custom"
 
     # ------------------------------------------------------------ game flow
     def new_game(self):
