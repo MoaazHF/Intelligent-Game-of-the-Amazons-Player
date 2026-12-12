@@ -15,12 +15,14 @@ def small_position(seed):
     return s
 
 
+@pytest.mark.parametrize("algorithm", ("alphabeta", "minimax"))
 @pytest.mark.parametrize("seed", range(4))
-def test_trace_matches_the_search(seed):
+def test_trace_matches_the_search(seed, algorithm):
     s = small_position(seed)
     records, plain, traced = [], {}, {}
-    expected = best_move(s, None, max_depth=3, stats=plain)
-    assert best_move(s, None, max_depth=3, stats=traced, trace=records.append) == expected
+    expected = best_move(s, None, max_depth=3, stats=plain, algorithm=algorithm)
+    assert best_move(s, None, max_depth=3, stats=traced, trace=records.append,
+                     algorithm=algorithm) == expected
     assert (plain["nodes"], plain["value"]) == (traced["nodes"], traced["value"])
 
     last = [r["node"] for r in records if r["depth"] == traced["depth"]]
@@ -28,13 +30,14 @@ def test_trace_matches_the_search(seed):
     assert (best["move"], best["value"]) == (expected, traced["value"])
 
 
+@pytest.mark.parametrize("algorithm", ("alphabeta", "minimax"))
 @pytest.mark.parametrize("depth", (2, 3))
-def test_every_recorded_node_is_true(depth):
+def test_every_recorded_node_is_true(depth, algorithm):
     """Walk the recorded tree on a real board and compare each score with exact Minimax."""
     s = small_position(1)
     ai = s.turn
     records = []
-    best_move(s, None, max_depth=depth, trace=records.append)
+    best_move(s, None, max_depth=depth, trace=records.append, algorithm=algorithm)
     levels = set()
 
     def walk(node, left):
@@ -43,6 +46,8 @@ def test_every_recorded_node_is_true(depth):
         if node["kids"]:
             assert node["value"] == node["kids"][0]["value"]       # the best child decides
             assert node["searched"] <= node["total"] == len(s.legal_moves())
+            if algorithm == "minimax":
+                assert node["searched"] == node["total"]           # nothing is ever cut
             if node["searched"] < node["total"]:
                 assert node["alpha"] >= node["beta"]               # the only reason to cut
         if left and not s.is_over():

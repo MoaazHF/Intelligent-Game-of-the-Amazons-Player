@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import theme
+from evaluate import evaluate_h1, evaluate_h2
 from game_state import GameState, WHITE, BLACK, ARROW, SIZE, move_name
 from levels_config import LEVELS, DEFAULT_LEVEL
 from search import best_move
@@ -16,6 +17,9 @@ MARGIN = 24                  # room for the coordinates
 LIGHT, DARK = "#e8dcc4", "#b8a07e"
 SELECTED = "#9db8d6"         # square of the amazon being moved
 PLAYERS = ("Human", "AI", "Random")
+ALGORITHMS = {"Alpha-Beta": "alphabeta", "Minimax": "minimax"}
+HEURISTICS = {"H1": evaluate_h1, "H2": evaluate_h2}    # territory in queen moves, in king moves
+TIME_RANGE, DEPTH_RANGE = (0.1, 30), (0, 10)
 
 
 def copy_state(state):
@@ -55,12 +59,21 @@ class AmazonsApp:
         self.hint = ttk.Label(side, style="Quiet.TLabel")
         self.hint.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 16))
 
-        self.player = {}
-        for row, (colour, label) in enumerate(((WHITE, "White"), (BLACK, "Black")), 2):
-            var = tk.StringVar(value="Human" if colour == WHITE else "AI")
-            self._field(side, row, label, ttk.Combobox(
-                side, textvariable=var, values=PLAYERS, state="readonly", width=10))
-            self.player[colour] = var
+        players = ttk.Frame(side)
+        players.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+        for row, label in enumerate(("Player", "AI algorithm", "AI heuristic"), 1):
+            ttk.Label(players, text=label).grid(row=row, column=0, sticky="w", padx=(0, 16))
+        self.player, self.algorithm, self.heuristic = {}, {}, {}
+        for col, (colour, label) in enumerate(((WHITE, "White"), (BLACK, "Black")), 1):
+            players.columnconfigure(col, weight=1, uniform="players")
+            ttk.Label(players, text=label).grid(row=0, column=col, sticky="w", padx=(8, 0))
+            for row, (store, values, first) in enumerate((
+                    (self.player, PLAYERS, "Human" if colour == WHITE else "AI"),
+                    (self.algorithm, tuple(ALGORITHMS), "Alpha-Beta"),
+                    (self.heuristic, tuple(HEURISTICS), "H1")), 1):
+                store[colour] = tk.StringVar(value=first)
+                ttk.Combobox(players, textvariable=store[colour], values=values, state="readonly",
+                             width=10).grid(row=row, column=col, sticky="ew", padx=(8, 0), pady=4)
 
         self.level = tk.StringVar(value=DEFAULT_LEVEL)
         level_box = ttk.Combobox(side, textvariable=self.level, values=tuple(LEVELS),
@@ -70,10 +83,10 @@ class AmazonsApp:
 
         self.time_limit = tk.DoubleVar()
         self._field(side, 5, "AI time in seconds", ttk.Spinbox(
-            side, from_=0.1, to=30, increment=0.5, textvariable=self.time_limit, width=10))
+            side, from_=TIME_RANGE[0], to=TIME_RANGE[1], increment=0.5, textvariable=self.time_limit, width=10))
         self.max_depth = tk.IntVar()
         self._field(side, 6, "Search depth, 0 for no limit", ttk.Spinbox(
-            side, from_=0, to=10, textvariable=self.max_depth, width=10))
+            side, from_=DEPTH_RANGE[0], to=DEPTH_RANGE[1], textvariable=self.max_depth, width=10))
         self.apply_level()
         for var in (self.time_limit, self.max_depth):      # edited by hand: no longer a preset
             var.trace_add("write", lambda *_: self.level.set("Custom"))
@@ -94,11 +107,13 @@ class AmazonsApp:
                        highlightbackground=theme.HAIRLINE)
         box.grid(row=9, column=0, columnspan=2, sticky="nsew")
         side.rowconfigure(9, weight=1)
-        self.log = ttk.Treeview(box, columns=("n", "side", "move", "depth", "nodes"),
-                                show="headings", selectmode="none", height=7)
+        self.log = ttk.Treeview(box, columns=("n", "side", "move", "search", "depth",
+                                               "nodes", "time"),
+                                show="headings", selectmode="none", height=5)
         for name, text, width, anchor in (
                 ("n", "#", 36, "e"), ("side", "Side", 56, "w"), ("move", "Move", 112, "w"),
-                ("depth", "Depth", 56, "e"), ("nodes", "Nodes", 72, "e")):
+                ("search", "Search", 112, "w"), ("depth", "Depth", 56, "e"),
+                ("nodes", "Nodes", 72, "e"), ("time", "Time", 64, "e")):
             self.log.heading(name, text=text, anchor=anchor)
             self.log.column(name, width=width, anchor=anchor, stretch=name == "move")
         self.log.pack(fill="x")
@@ -117,6 +132,24 @@ class AmazonsApp:
         self.time_limit.set(LEVELS[name]["time_limit"])
         self.max_depth.set(LEVELS[name]["max_depth"] or 0)
         self.level.set(name)            # the two set() calls above marked it "Custom"
+
+    def ai_settings(self):
+        """(time limit, depth, warning). A typed value that is not a number in range is
+        replaced by the default level's value, so a typing mistake cannot stop the game."""
+        default = LEVELS[DEFAULT_LEVEL]
+        values, warning = [], ""
+        for var, (low, high), fallback, label in (
+                (self.time_limit, TIME_RANGE, default["time_limit"], "AI time"),
+                (self.max_depth, DEPTH_RANGE, default["max_depth"], "Search depth")):
+            try:
+                value = var.get()
+            except (tk.TclError, ValueError, OverflowError):
+                value = None
+            if value is None or not low <= value <= high:
+                value = fallback
+                warning = f"{label} must be {low} to {high}, using {fallback}"
+            values.append(value)
+        return values[0], values[1] or None, warning
 
     def show_tree(self):
         """Open the search tree beside the board; it follows the AI from its next move on."""
@@ -179,19 +212,24 @@ class AmazonsApp:
             self.root.after(300, lambda: game_id == self.game_id and
                             self.play(random.choice(self.moves)))
         else:
-            self.say(f"{side} is thinking", "AI player")
+            algorithm = self.algorithm[self.state.turn].get()
+            heuristic = self.heuristic[self.state.turn].get()
+            time_limit, max_depth, warning = self.ai_settings()
+            self.say(f"{side} is thinking", warning or f"{algorithm} with {heuristic}")
             self.thinking = True
-            args = (copy_state(self.state), self.time_limit.get(),
-                    self.max_depth.get() or None, self.game_id, self.stop)
+            args = (copy_state(self.state), time_limit, max_depth, algorithm, heuristic,
+                    self.game_id, self.stop)
             if self.tree_open():
-                self.tree.start(side)
+                self.tree.start(side, algorithm == "Alpha-Beta")
                 args += (True,)
             threading.Thread(target=self._think, args=args, daemon=True).start()
 
-    def _think(self, state, time_limit, max_depth, game_id, stop, show=False):
-        stats = {}
+    def _think(self, state, time_limit, max_depth, algorithm, heuristic, game_id, stop,
+               show=False):
+        stats = {"search": f"{algorithm} {heuristic}"}
         options = {"trace": lambda info: self.results.put((game_id, None, info))} if show else {}
         move = best_move(state, time_limit, max_depth=max_depth, stats=stats, stop=stop,
+                         algorithm=ALGORITHMS[algorithm], evaluate_fn=HEURISTICS[heuristic],
                          **options)
         self.results.put((game_id, move, stats))
 
@@ -222,7 +260,8 @@ class AmazonsApp:
 
     def play(self, move, stats=None):
         side = "White" if self.state.turn == WHITE else "Black"
-        search = (stats["depth"], f"{stats['nodes']:,}") if stats else ("", "")
+        search = ((stats["search"], stats["depth"], f"{stats['nodes']:,}", f"{stats['time']:.2f} s")
+                  if stats else ("",) * 4)
         row = self.log.insert("", tk.END, values=(len(self.log.get_children()) + 1, side,
                                                   move_name(move), *search))
         self.log.see(row)

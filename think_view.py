@@ -51,10 +51,8 @@ class ThinkingWindow:
         self.full_button.pack(side="right")
         self.tabs = ttk.Frame(self.top, style="Figure.TFrame")
         self.tabs.pack(fill="x", padx=24, pady=(0, 12))
-        ttk.Label(self.top, style="Figure.TLabel", font=font(13), foreground=SECONDARY,
-                  text="Thick line: the play the AI expects.   // 72: 72 moves cut off, because "
-                  "\u03b1 \u2265 \u03b2.   \u2264 \u2265: only a limit is known.").pack(
-            side="bottom", anchor="w", padx=24, pady=(8, 16))
+        self.key = ttk.Label(self.top, style="Figure.TLabel", font=font(13), foreground=SECONDARY)
+        self.key.pack(side="bottom", anchor="w", padx=24, pady=(8, 16))
 
         body = ttk.Frame(self.top, style="Figure.TFrame")
         body.pack(fill="both", expand=True)
@@ -112,9 +110,14 @@ class ThinkingWindow:
         self.watching = False
         self.redraw()
 
-    def start(self, side):
-        """A new AI turn begins."""
+    def start(self, side, prune=True):
+        """A new AI turn begins. prune is False for Minimax, which has no alpha and beta."""
         self.side = side
+        self.prune = prune
+        self.key.config(text="Thick line: the play the AI expects.   " + (
+            "// 72: 72 moves cut off, because \u03b1 \u2265 \u03b2.   "
+            "\u2264 \u2265: only a limit is known." if prune else
+            "Minimax searches every move, so nothing is cut off."))
         self.watching = True
         self.trees = {}              # depth -> the first moves searched so far at that depth
         self.counts = {}             # depth -> how many first moves there are
@@ -258,7 +261,7 @@ class ThinkingWindow:
         c.create_text(x, y + up * 12, text=value, fill=INK,
                       font=figure_font(13, "bold" if best else "normal"))
         cut = node["total"] - node["searched"] if level else 0    # at the root: still to be searched
-        if best or cut:
+        if self.prune and (best or cut):
             # beside the triangle, or under its left corner when the column is narrow
             at = (x - HALF_W - 6, y) if used > 1 else (x - 7, y + HALF_H + 14)
             for k, (name, limit) in enumerate((("\u03b1", node["alpha"]), ("\u03b2", node["beta"]))):

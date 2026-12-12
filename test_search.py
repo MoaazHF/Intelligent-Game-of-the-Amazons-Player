@@ -160,3 +160,12 @@ def test_alphabeta_matches_minimax_with_each_heuristic(heuristic):
         mm_total += mm[2]
         ab_total += ab[2]
     assert ab_total < mm_total       # pruning really happened
+
+
+def test_best_move_can_run_plain_minimax():
+    for s in _real_positions(3):
+        mm, ab = {}, {}
+        options = {"max_depth": 2, "use_ordering": False}
+        move = search.best_move(s, None, stats=mm, algorithm="minimax", **options)
+        assert move == search.best_move(s, None, stats=ab, **options)
+        assert mm["value"] == ab["value"] and mm["nodes"] > ab["nodes"]
