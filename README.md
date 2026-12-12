@@ -202,7 +202,7 @@ The heuristics differ only in how distance is measured:
 | H1 | one queen move, any distance | who arrives in fewer turns |
 | H2 | one king move, one square | who is physically closer |
 
-Both measures come from Lieberum [3]; our formula is a simplified version.
+Both measures come from Lieberum [4]; our formula is a simplified version.
 
 Example with H1, two amazons per side: White reaches 32 squares first and Black 24, so territory = 8.
 
@@ -236,16 +236,29 @@ Dependencies: `game` uses no other package, `brain` uses `game`, and `ui` uses b
 
 ## Team
 
-| Member | Part | Agreed interface |
-|---|---|---|
-| Moaaz | Game rules | `game_state.py`: `GameState` with `legal_moves()`, `make(move)`, `unmake(move)`, `is_over()` |
-| Hazem | Search: Minimax, Alpha-Beta, iterative deepening | `search.py`: `best_move(state, time_limit)` |
-| Marwan | Evaluation function | `evaluate.py`: `evaluate(state, color)` |
-| Mohammed | Move ordering and experiments | `ordering.py`: `order_moves(state, moves)` |
-| Abdelrahman | Graphical interface and report assembly | `gui.py`: `main()` |
-| Alaa | Tests, random player and terminal play | `tests/`, `play.py` |
+| Member | Builds | Report section | Diagram | Paper |
+|---|---|---|---|---|
+| Moaaz | `GameState`, legal moves, make/unmake, game over | Development platform, engine design | [Class](docs/diagrams/class-diagram.svg) | [1] |
+| Alaa | Tests, random player, terminal play | Main functionalities, testing | [Use case](docs/diagrams/use-case.svg) | [2] |
+| Hazem | Minimax, Alpha-Beta, time limit | Algorithms: search | [Activity of `best_move`](docs/diagrams/activity-best-move.svg), [search tree](docs/diagrams/alphabeta-tree-example.svg) (with Mohammed) | [3] |
+| Marwan | BFS territory, mobility | Algorithms: evaluation function | [Territory BFS example](docs/diagrams/territory-bfs-example.svg) | [4] |
+| Mohammed | Move ordering, experiment charts | Dataset, experiments, results | [Experiment pipeline](docs/diagrams/experiment-pipeline.svg), search tree (with Hazem) | [5] |
+| Abdelrahman | GUI, report assembly | Idea, similar applications, team roles | [Sequence of one turn](docs/diagrams/sequence-one-turn.svg) | [6] |
 
-Changes to these names or parameters require the agreement of all six members.
+Paper numbers refer to the [reference list](#documentation-and-references).
+
+### Agreed interface
+
+| File | Interface | Owner |
+|---|---|---|
+| `game_state.py` | `EMPTY`, `WHITE`, `BLACK`, `ARROW`; `GameState` with `cells`, `turn`, `legal_moves()`, `make(move)`, `unmake(move)`, `is_over()` | Moaaz |
+| `search.py` | `best_move(state, time_limit)` returns the chosen move | Hazem |
+| `evaluate.py` | `evaluate(state, color)` returns a score; higher is better for `color` | Marwan |
+| `ordering.py` | `order_moves(state, moves)` returns the moves, most promising first | Mohammed |
+| `gui.py` | `main()` opens the game window | Abdelrahman |
+| `tests/` | automated tests | Alaa |
+
+Changes to these names, parameters or return types require the agreement of all six members.
 
 A cell is `row * 10 + col` (0 to 99). A move is `(from_cell, to_cell, arrow_cell)`. Square values: `EMPTY, WHITE, BLACK, ARROW = 0, 1, 2, 3`.
 
@@ -263,4 +276,7 @@ A cell is `row * 10 + col` (0 to 99). A move is `(from_cell, to_cell, arrow_cell
 
 1. D. E. Knuth and R. W. Moore, "An Analysis of Alpha-Beta Pruning", *Artificial Intelligence*, vol. 6, no. 4, pp. 293-326, 1975.
 2. P. P. L. M. Hensgens, *A Knowledge-based Approach of the Game of Amazons*, MSc thesis CS 01-09, Universiteit Maastricht, 2001.
-3. J. Lieberum, "An Evaluation Function for the Game of Amazons", *Theoretical Computer Science*, vol. 349, no. 2, pp. 230-244, 2005.
+3. H. Avetisyan and R. J. Lorentz, "Selective Search in an Amazons Program", in *Computers and Games 2002*, LNCS 2883, Springer, 2003.
+4. J. Lieberum, "An Evaluation Function for the Game of Amazons", *Theoretical Computer Science*, vol. 349, no. 2, pp. 230-244, 2005.
+5. J. Kloetzer, H. Iida and B. Bouzy, "The Monte-Carlo Approach in Amazons", in *Proceedings of the Computer Games Workshop 2007*, Amsterdam, 2007.
+6. R. J. Lorentz, "Amazons Discover Monte-Carlo", in *Computers and Games 2008*, LNCS 5131, Springer, 2008.
