@@ -65,8 +65,8 @@ H1 vs H2 games were an extra experiment, not required by the rubric.
 **Description:** New section: state, initial state, actions, transition (`make`/`unmake`), terminal test, utility; state-space size 6.45×10^40, game-tree complexity 1.09×10^212, average branching factor 374 and game length 84 plies (Hensgens ch. 2); measured 2,176 moves at the start.
 
 **Acceptance criteria:**
-- [ ] Each element of the formal model is named and linked to code
-- [ ] The figures are cited to [2]
+- [x] Each element of the formal model is named and linked to code
+- [x] The figures are cited to [2]
 
 **Verification:** Read the section against the rubric line
 **Dependencies:** None
@@ -74,20 +74,20 @@ H1 vs H2 games were an extra experiment, not required by the rubric.
 **Scope:** XS
 
 ## Task 7: Report, heuristics, per-heuristic search, discussion
-**Description:** Sections: Heuristic 1, Heuristic 2 (formula, reasoning, worked example, cost); Minimax with H1, Minimax with H2, Alpha-Beta with H1, Alpha-Beta with H2 (tables from Exp 6); Discussion (heuristic effect from Exp 6 and 7, pruning effect, ordering). Iterative deepening and ordering presented as Alpha-Beta enhancements.
+**Description:** Sections: Heuristic 1, Heuristic 2 (formula, reasoning, worked example, cost); Minimax with H1, Minimax with H2, Alpha-Beta with H1, Alpha-Beta with H2 (tables from Exp 6); Discussion (heuristic effect from Exp 6, pruning effect, ordering). Iterative deepening and ordering presented as Alpha-Beta enhancements.
 
 **Acceptance criteria:**
-- [ ] Every rubric line has a matching heading
-- [ ] Every number matches a CSV in `results/csvs/`
-- [ ] Testing section count updated
+- [x] Every rubric line has a matching heading
+- [x] Every number matches a CSV in `results/csvs/`
+- [x] Testing section count updated
 
 **Verification:** Compare headings to the rubric list; compare numbers to the CSVs
-**Dependencies:** 3, 4, 6
+**Dependencies:** 3, 6
 **Files:** `docs/report.md`
 **Scope:** M (docs only)
 
 ## Task 8: README, cover sheet, participation
-**Description:** README mentions H1/H2 and experiments 6 and 7. Fill in and commit the cover sheet. Each member commits their task under their own name.
+**Description:** README mentions H1/H2 and experiment 6. Fill in and commit the cover sheet. Each member commits their task under their own name.
 
 **Acceptance criteria:**
 - [ ] `git shortlog -sn` lists all 6 members

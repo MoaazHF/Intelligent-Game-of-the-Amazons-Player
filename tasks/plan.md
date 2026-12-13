@@ -30,8 +30,8 @@ Detailed tasks are in `tasks/todo.md`.
 
 ### Phase 3: GUI and report
 - [x] Task 5: GUI selectors for heuristic and algorithm, time per move shown, spinbox input checked
-- [ ] Task 6: Report section on states, actions and the state space
-- [ ] Task 7: Report sections for H1, H2, Minimax/Alpha-Beta per heuristic, and the discussion
+- [x] Task 6: Report section on states, actions and the state space
+- [x] Task 7: Report sections for H1, H2, Minimax/Alpha-Beta per heuristic, and the discussion
 - [ ] Task 8: README, cover sheet, participation
 
 ### Checkpoint C
