@@ -35,10 +35,10 @@ The main difficulty is the number of moves: 2,176 at the start, compared with 20
 - Human, AI or random player for each side
 - Separate algorithm (Minimax or Alpha-Beta) and heuristic (H1 or H2) for White and Black
 - Three difficulty levels, with adjustable time limit and search depth
-- Move list with algorithm, depth, nodes and time for each AI move
+- Move list with algorithm, heuristic, depth, nodes and time for each AI move
 - "AI thinking" window that displays the search tree
 - Terminal version
-- Six experiments with saved data and charts
+- Six experiments and an H1 against H2 match, with saved data
 - 70 automated tests
 
 ## Getting started
@@ -68,6 +68,7 @@ Run, with the environment active:
 python src/main.py               # game window
 python src/play.py human ai      # terminal; players: human, ai, random
 python src/experiments.py        # six experiments: charts in results/analytics/, data in results/csvs/
+python src/match_h1_h2.py        # H1 against H2 at depth 1, about 10 minutes; add --depth 2 for about 3 hours
 python -m pytest                 # tests
 ```
 
@@ -111,6 +112,17 @@ Settings: H1, 0.3 seconds per move, alternating colours.
 | Greedy player (looks one turn ahead) | 10 of 10 |
 
 Both the AI and the greedy player are deterministic, so the ten greedy games are two distinct games, one per colour, each repeated five times.
+
+### H1 against H2
+
+Both sides use Alpha-Beta at the same fixed depth, so the faster heuristic has no advantage. Each of 50 random openings is played twice, with the colours swapped.
+
+| Depth | H1 won | H2 won |
+|---|---:|---:|
+| 1 | 40 | 60 |
+| 2 | 40 | 60 |
+
+H2 won more games, but the lead is not conclusive: equal heuristics would give a gap this large in about one test out of ten.
 
 ## How the brain thinks
 
@@ -215,6 +227,7 @@ src/
   main.py               opens the game window
   play.py               terminal game and the random player
   experiments.py        runs the experiments
+  match_h1_h2.py        plays H1 against H2 at equal depth
   game/
     game_state.py       rules: board, legal moves, make and unmake
     controller.py       one game: turn flow and move history
@@ -273,7 +286,7 @@ A cell is `row * 10 + col` (0 to 99). A move is `(from_cell, to_cell, arrow_cell
 
 ## Documentation and references
 
-- [Project report](docs/report.md)
+- [Project report (PDF)](docs/Amazons_Project.pdf)
 - [Diagrams](docs/diagrams/): each one as an `.excalidraw` source (open it at excalidraw.com) and an `.svg` copy
 - [Experiment charts](results/analytics/) and [data](results/csvs/)
 
