@@ -8,7 +8,8 @@ from tkinter import ttk
 from brain.evaluate import evaluate_h1, evaluate_h2
 from brain.levels_config import LEVELS, DEFAULT_LEVEL
 from brain.search import best_move
-from game.game_state import GameState, WHITE, BLACK, move_name
+from game.controller import GameController
+from game.game_state import WHITE, BLACK, move_name
 from ui import theme
 from ui.board_view import BoardView
 from ui.think_view import ThinkingWindow
@@ -19,22 +20,13 @@ HEURISTICS = {"H1": evaluate_h1, "H2": evaluate_h2}    # territory in queen move
 TIME_RANGE, DEPTH_RANGE = (0.1, 30), (0, 10)
 
 
-def copy_state(state):
-    """The AI searches a copy, so the board on screen never changes during a search."""
-    s = GameState()
-    s.cells = state.cells[:]
-    s.turn = state.turn
-    return s
-
-
 class AmazonsApp:
     def __init__(self, root):
         self.root = root
         root.title("Game of the Amazons")
         self.results = queue.Queue()   # search steps and finished AI moves from the worker thread
         self.tree = None               # the AI thinking window, once opened
-        self.stop = threading.Event()  # set to abandon the AI search of a game that has ended
-        self.game_id = 0               # lets results from an abandoned game be ignored
+        self.game = GameController()
         self._build_widgets()
         self.new_game()
         self._poll()
@@ -157,16 +149,10 @@ class AmazonsApp:
         return self.tree is not None and self.tree.is_open()
 
     # ------------------------------------------------------------ game flow
-    def stop_play(self):
-        """Nobody moves any more: drop the running AI search and any move still on its way."""
-        self.game_id += 1
-        self.stop.set()
-        self.running = self.thinking = False
-        self.end_button.state(["disabled"])
-
     def end_game(self):
         """Stop the game where it is. The board stays until New game is pressed."""
-        self.stop_play()
+        self.game.end_game()
+        self.end_button.state(["disabled"])
         self.sel_from = self.sel_to = None
         self.draw()
         if self.tree_open():
@@ -174,14 +160,8 @@ class AmazonsApp:
         self.say("Game ended", "Press New game to start again")
 
     def new_game(self):
-        self.stop_play()
-        self.stop = threading.Event()
-        self.running = True
+        self.game.new_game()
         self.end_button.state(["!disabled"])
-        self.state = GameState()
-        self.moves = []              
-        self.sel_from = self.sel_to = None
-        self.last = None
         self.log.delete(*self.log.get_children())
         if self.tree_open():
             self.tree.reset()
@@ -190,30 +170,31 @@ class AmazonsApp:
     def next_turn(self):
         self.sel_from = self.sel_to = None
         self.draw()
-        side = "White" if self.state.turn == WHITE else "Black"
-        if self.state.is_over():
-            winner = "Black" if self.state.turn == WHITE else "White"
-            self.stop_play()
+        turn = self.game.state.turn
+        side = "White" if turn == WHITE else "Black"
+        if self.game.winner is not None:
+            winner = "White" if self.game.winner == WHITE else "Black"
+            self.end_button.state(["disabled"])
             self.say(f"{winner} wins", f"{side} has no legal move")
             self.draw_result(side, winner)
             return
-        self.moves = self.state.legal_moves()
-        kind = self.player[self.state.turn].get()
+        kind = self.player[turn].get()
         if kind == "Human":
             self.say(f"{side} to move", "Click one of your amazons")
         elif kind == "Random":
             self.say(f"{side} to move", "Random player")
-            game_id = self.game_id
-            self.root.after(300, lambda: game_id == self.game_id and
-                            self.play(random.choice(self.moves)))
+            game_id = self.game.game_id
+            self.root.after(300, lambda: game_id == self.game.game_id and
+                            self.play(random.choice(self.game.state.legal_moves())))
         else:
-            algorithm = self.algorithm[self.state.turn].get()
-            heuristic = self.heuristic[self.state.turn].get()
+            algorithm = self.algorithm[turn].get()
+            heuristic = self.heuristic[turn].get()
             time_limit, max_depth, warning = self.ai_settings()
             self.say(f"{side} is thinking", warning or f"{algorithm} with {heuristic}")
-            self.thinking = True
-            args = (copy_state(self.state), time_limit, max_depth, algorithm, heuristic,
-                    self.game_id, self.stop)
+            self.game.thinking = True
+            # The AI searches a copy, so the board on screen never changes during a search.
+            args = (self.game.state.copy(), time_limit, max_depth, algorithm, heuristic,
+                    self.game.game_id, self.game.stop)
             if self.tree_open():
                 self.tree.start(side, algorithm == "Alpha-Beta")
                 args += (True,)
@@ -234,14 +215,13 @@ class AmazonsApp:
         try:
             while True:
                 game_id, move, stats = self.results.get_nowait()
-                if game_id != self.game_id:
+                if game_id != self.game.game_id:
                     continue
                 if move is None:                 # one step of a search still running
                     if self.tree_open() and self.tree.watching:
                         self.tree.add(stats)
                         redraw = True
                 else:
-                    self.thinking = False
                     if self.tree_open() and self.tree.watching:
                         self.tree.finish(move, stats)
                         self.tree.redraw()
@@ -254,19 +234,19 @@ class AmazonsApp:
         self.root.after(50, self._poll)
 
     def play(self, move, stats=None):
-        side = "White" if self.state.turn == WHITE else "Black"
+        side = "White" if self.game.state.turn == WHITE else "Black"
+        self.game.play(move)
         search = ((stats["search"], stats["depth"], f"{stats['nodes']:,}", f"{stats['time']:.2f} s")
                   if stats else ("",) * 4)
-        row = self.log.insert("", tk.END, values=(len(self.log.get_children()) + 1, side,
+        row = self.log.insert("", tk.END, values=(len(self.game.history), side,
                                                   move_name(move), *search))
         self.log.see(row)
-        self.state.make(move)
-        self.last = move
         self.next_turn()
 
     # ------------------------------------------------------------ input
     def on_click(self, event):
-        if not self.running or self.thinking or self.player[self.state.turn].get() != "Human":
+        game = self.game
+        if not game.running or game.thinking or self.player[game.state.turn].get() != "Human":
             return
         cell = self.board.cell_at(event.x, event.y)
         if cell is None:
@@ -276,7 +256,7 @@ class AmazonsApp:
             return
         if self.sel_from is not None and cell in self.targets(self.sel_from):
             self.sel_to = cell               
-        elif self.state.cells[cell] == self.state.turn:
+        elif game.state.cells[cell] == game.state.turn:
             self.sel_from, self.sel_to = cell, None
         else:
             self.sel_from = self.sel_to = None
@@ -287,9 +267,10 @@ class AmazonsApp:
 
     def targets(self, frm=None):
         """Squares to highlight, read from the legal move list, so the GUI never repeats the rules."""
+        moves = self.game.state.legal_moves()
         if frm is not None:
-            return {t for f, t, _ in self.moves if f == frm}
-        return {a for f, t, a in self.moves if f == self.sel_from and t == self.sel_to}
+            return {t for f, t, _ in moves if f == frm}
+        return {a for f, t, a in moves if f == self.sel_from and t == self.sel_to}
 
     # ------------------------------------------------------------ drawing
     def draw(self):
@@ -298,14 +279,14 @@ class AmazonsApp:
             marks = self.targets()
         elif self.sel_from is not None:
             marks = self.targets(self.sel_from)
-        self.board.draw(self.state, self.sel_from, self.sel_to, marks, self.last)
+        self.board.draw(self.game.state, self.sel_from, self.sel_to, marks, self.game.last)
 
     def draw_result(self, loser, winner):
         """A single human player is told directly that they won or lost."""
         humans = [c for c in (WHITE, BLACK) if self.player[c].get() == "Human"]
         title = f"{winner} wins"
         if len(humans) == 1:
-            title = "You lose" if self.state.turn == humans[0] else "You win"
+            title = "You win" if self.game.winner == humans[0] else "You lose"
         self.board.draw_banner(title, f"{loser} has no legal move. Press New game to play again.")
 
 

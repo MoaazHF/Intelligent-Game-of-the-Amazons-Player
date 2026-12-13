@@ -11,7 +11,7 @@ matplotlib.use("Agg")  # save charts to files, no window needed
 import matplotlib.pyplot as plt
 
 from brain import search
-from brain.evaluate import evaluate_h1, evaluate_h2
+from brain.evaluate import evaluate, evaluate_h1, evaluate_h2
 from game.game_state import GameState, WHITE, BLACK, move_name
 from brain.search import best_move, search_fixed_depth
 
@@ -262,23 +262,8 @@ def exp4_win_rate(games):
 
 
 def make_evaluate(w_territory, w_mobility):
-    """Build an evaluation function with the given weights.
-    Adapt this to how evaluate.py is written (ask Marwan)."""
-    from brain import evaluate as ev
-    if hasattr(ev, "W1") and hasattr(ev, "W2"):
-        def f(state, colour):
-            old = (ev.W1, ev.W2)
-            ev.W1, ev.W2 = w_territory, w_mobility
-            try:
-                return ev.evaluate(state, colour)
-            finally:
-                ev.W1, ev.W2 = old
-        return f
-    if hasattr(ev, "territory") and hasattr(ev, "mobility"):
-        return lambda state, colour: (w_territory * ev.territory(state, colour)
-                                      + w_mobility * ev.mobility(state, colour))
-    raise RuntimeError("evaluate.py has no W1/W2 and no territory()/mobility(): "
-                       "adapt make_evaluate() in experiments.py to it.")
+    """Build an evaluation function (H1) with the given weights."""
+    return lambda state, colour: evaluate(state, colour, w1=w_territory, w2=w_mobility)
 
 
 def exp5_weights(games):

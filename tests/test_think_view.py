@@ -76,9 +76,9 @@ def test_window_follows_an_ai_turn():
         app = gui.AmazonsApp(root)
         app.show_tree()
         app.tree.top.withdraw()
-        app.state = small_position(2)
-        app.player[app.state.turn].set("AI")
-        app.player[gui.BLACK if app.state.turn == gui.WHITE else gui.WHITE].set("Human")
+        app.game.state = small_position(2)
+        app.player[app.game.state.turn].set("AI")
+        app.player[gui.BLACK if app.game.state.turn == gui.WHITE else gui.WHITE].set("Human")
         app.time_limit.set(5)
         app.max_depth.set(2)
         app.next_turn()
@@ -87,9 +87,9 @@ def test_window_follows_an_ai_turn():
             if app.tree.played:
                 break
             root.after(10)
-        assert app.tree.played == app.last
+        assert app.tree.played == app.game.last
         best = max(app.tree.trees[2], key=lambda n: n["value"])
-        assert best["move"] == app.last
+        assert best["move"] == app.game.last
         app.tree.picked.set(1)           # look back at the first step
         app.tree.pick()
         root.update()

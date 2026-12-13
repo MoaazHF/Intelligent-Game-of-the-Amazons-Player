@@ -5,24 +5,23 @@
 
 
 
-from game.game_state import EMPTY, WHITE, BLACK, ARROW
+from game.game_state import EMPTY, WHITE, BLACK, ARROW, SIZE, DIRECTIONS
 
-DIRECTIONS=[(-1,-1),(-1,0),(-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 NEIGHBOURS=[]
-for _cell in range(100):
-    _r, _c = divmod(_cell,10)
+for _cell in range(SIZE * SIZE):
+    _r, _c = divmod(_cell, SIZE)
     _nb=[]
     for _dr, _dc in DIRECTIONS:
         _nr, _nc = _r + _dr, _c + _dc
-        if 0 <= _nr < 10 and 0 <= _nc < 10:
-            _nb.append(_nr * 10 + _nc)
+        if 0 <= _nr < SIZE and 0 <= _nc < SIZE:
+            _nb.append(_nr * SIZE + _nc)
     NEIGHBOURS.append(_nb)
 
 # Centre squares are worth more than edge squares (0 at the edge, up to ~8).
 CENTRALITY = []
-for _cell in range(100):
-    _r, _c = divmod(_cell, 10)
-    CENTRALITY.append(min(_r, 9 - _r) + min(_c, 9 - _c))
+for _cell in range(SIZE * SIZE):
+    _r, _c = divmod(_cell, SIZE)
+    CENTRALITY.append(min(_r, SIZE - 1 - _r) + min(_c, SIZE - 1 - _c))
 
 # Weights (tune these in your experiments).
 W_CENTRE = 1.0     # prefer moving toward the centre
