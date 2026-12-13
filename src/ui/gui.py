@@ -179,7 +179,7 @@ class AmazonsApp:
         self.running = True
         self.end_button.state(["!disabled"])
         self.state = GameState()
-        self.moves = []              # legal moves of the player to move
+        self.moves = []              
         self.sel_from = self.sel_to = None
         self.last = None
         self.log.delete(*self.log.get_children())
@@ -275,7 +275,7 @@ class AmazonsApp:
             self.play((self.sel_from, self.sel_to, cell))
             return
         if self.sel_from is not None and cell in self.targets(self.sel_from):
-            self.sel_to = cell                  # amazon placed, now choose the arrow
+            self.sel_to = cell               
         elif self.state.cells[cell] == self.state.turn:
             self.sel_from, self.sel_to = cell, None
         else:
