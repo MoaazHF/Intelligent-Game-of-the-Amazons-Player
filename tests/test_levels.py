@@ -86,7 +86,7 @@ def test_latest_move_is_visible_in_the_list(app):
     app.player[gui.BLACK].set("Human")
     app.new_game()
     for _ in range(20):
-        app.play(app.moves[0])
+        app.play(app.game.state.legal_moves()[0])
     app.root.update()
     row = app.log.get_children()[-1]
     x, y, w, h = app.log.bbox(row)

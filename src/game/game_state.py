@@ -55,6 +55,13 @@ class GameState:
         for cell in BLACK_START:
             self.cells[cell] = BLACK
 
+    def copy(self):
+        """An independent copy: moves made on it do not change this state."""
+        s = GameState()
+        s.cells = self.cells[:]
+        s.turn = self.turn
+        return s
+
     def _reachable(self, start):
         """Every empty cell a queen move from `start` can reach."""
         cells = self.cells

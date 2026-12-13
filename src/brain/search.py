@@ -70,6 +70,21 @@ class _Searcher:
         return self.evaluate(state, self.root)
 
     
+    def _try(self, state, move, depth, kids, alpha, beta, prune):
+        """Play `move`, search the position below it, take the move back. Returns its value."""
+        state.make(move)
+        try:
+            if prune:
+                value = self.alphabeta(state, depth - 1, alpha, beta)
+            else:
+                value = self.minimax(state, depth - 1)
+        finally:
+            state.unmake(move)
+        if self.trace:
+            self._record(kids, move, value, depth, alpha, beta)
+        return value
+
+    # -- Minimax --
     def minimax(self, state, depth):
         self._tick()
         self.below = LEAF
@@ -83,34 +98,16 @@ class _Searcher:
             return self._terminal(state, depth)
         kids = []
 
-        if state.turn == self.root:
-            best = -INF
+        if state.turn == self.root:     # MAX
+            sign, best = -1, -INF
             for m in moves:
-                state.make(m)
-                try:
-                    v = self.minimax(state, depth - 1)
-                finally:
-                    state.unmake(m)
-                if self.trace:
-                    self._record(kids, m, v, depth, -INF, INF)
-                if v > best:
-                    best = v
-            if self.trace:
-                self._close(kids, len(moves), -INF, INF, -1)
-            return best
-        best = INF
-        for m in moves:
-            state.make(m)
-            try:
-                v = self.minimax(state, depth - 1)
-            finally:
-                state.unmake(m)
-            if self.trace:
-                self._record(kids, m, v, depth, -INF, INF)
-            if v < best:
-                best = v
+                best = max(best, self._try(state, m, depth, kids, -INF, INF, False))
+        else:                           # MIN
+            sign, best = 1, INF
+            for m in moves:
+                best = min(best, self._try(state, m, depth, kids, -INF, INF, False))
         if self.trace:
-            self._close(kids, len(moves), -INF, INF, 1)
+            self._close(kids, len(moves), -INF, INF, sign)
         return best
 
     # -- Alpha-Beta --
@@ -129,42 +126,22 @@ class _Searcher:
             moves = self.order(state, moves)
         kids = []
 
-        if state.turn == self.root:
-            best = -INF
+        if state.turn == self.root:     # MAX
+            sign, best = -1, -INF
             for m in moves:
-                state.make(m)
-                try:
-                    v = self.alphabeta(state, depth - 1, alpha, beta)
-                finally:
-                    state.unmake(m)
-                if self.trace:
-                    self._record(kids, m, v, depth, alpha, beta)
-                if v > best:
-                    best = v
-                if best > alpha:
-                    alpha = best
+                best = max(best, self._try(state, m, depth, kids, alpha, beta, True))
+                alpha = max(alpha, best)
                 if alpha >= beta:
                     break
-            if self.trace:
-                self._close(kids, len(moves), alpha, beta, -1)
-            return best
-        best = INF
-        for m in moves:
-            state.make(m)
-            try:
-                v = self.alphabeta(state, depth - 1, alpha, beta)
-            finally:
-                state.unmake(m)
-            if self.trace:
-                self._record(kids, m, v, depth, alpha, beta)
-            if v < best:
-                best = v
-            if best < beta:
-                beta = best
-            if alpha >= beta:
-                break
+        else:                           # MIN
+            sign, best = 1, INF
+            for m in moves:
+                best = min(best, self._try(state, m, depth, kids, alpha, beta, True))
+                beta = min(beta, best)
+                if alpha >= beta:
+                    break
         if self.trace:
-            self._close(kids, len(moves), alpha, beta, 1)
+            self._close(kids, len(moves), alpha, beta, sign)
         return best
 
     # -- the root (MAX) level, shared by both algorithms --
@@ -175,20 +152,12 @@ class _Searcher:
         alpha, beta = -INF, INF
         best_move, best_val = None, -INF
         for index, m in enumerate(moves, 1):
-            state.make(m)
-            try:
-                if prune:
-                    v = self.alphabeta(state, depth - 1, alpha, beta)
-                else:
-                    v = self.minimax(state, depth - 1)
-            finally:
-                state.unmake(m)
+            found = []
+            v = self._try(state, m, depth, found, alpha, beta, prune)
             if v > best_val:
                 best_val, best_move = v, m
                 self.partial_best = m
             if self.trace:
-                found = []
-                self._record(found, m, v, depth, alpha, beta)
                 self.trace({"depth": depth, "index": index, "count": len(moves),
                             "nodes": self.nodes, "node": found[0]})
             if prune and v > alpha:

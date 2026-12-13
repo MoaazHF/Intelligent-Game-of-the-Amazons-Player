@@ -39,7 +39,7 @@ The main difficulty is the number of moves: 2,176 at the start, compared with 20
 - "AI thinking" window that displays the search tree
 - Terminal version
 - Six experiments with saved data and charts
-- 65 automated tests
+- 70 automated tests
 
 ## Getting started
 
@@ -217,13 +217,14 @@ src/
   experiments.py        runs the experiments
   game/
     game_state.py       rules: board, legal moves, make and unmake
+    controller.py       one game: turn flow and move history
   brain/
     search.py           Minimax, Alpha-Beta, iterative deepening
     evaluate.py         heuristics H1 and H2
     ordering.py         move ordering
     levels_config.py    difficulty levels
   ui/
-    gui.py              controls and game flow
+    gui.py              game window: controls, clicks and AI thread
     board_view.py       draws the board and the pieces
     think_view.py       "AI thinking" tree window
     theme.py            colours and fonts

@@ -1,9 +1,5 @@
 from collections import deque
-from game.game_state import EMPTY, WHITE, BLACK, ARROW, SIZE
-
-Directions = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
-
-# THESE ARE ALL THE POSSIBLE DIRECTIONS WHICH WILL BE USED TO MODIFY THE COORDINATES
+from game.game_state import EMPTY, WHITE, BLACK, ARROW, SIZE, DIRECTIONS
 
 
 
@@ -34,7 +30,7 @@ def _mobility_for_color(cells, amazon_positions):
     size = SIZE  # the board is a flat list of 100 cells: cell = row * 10 + col
     moves_count = 0
     for start_r, start_c in amazon_positions:
-        for direction_r, direction_c in Directions:
+        for direction_r, direction_c in DIRECTIONS:
             row = start_r + direction_r
             column = start_c + direction_c
 
@@ -79,7 +75,7 @@ def _bfs_distances(cells, amazon_positions, king=False):
         current_r, current_c = queue.popleft()
         next_distance = dist[current_r][current_c] + 1
         
-        for direction_r, direction_c in Directions:
+        for direction_r, direction_c in DIRECTIONS:
             row = current_r + direction_r
             column = current_c + direction_c
 
@@ -106,13 +102,14 @@ def _bfs_distances(cells, amazon_positions, king=False):
 # and we evaluate the row and column then we return the
 
 
-W1 = 1.0   # weight of territory (experiments.py changes these to compare weights)
-W2 = 0.2   # weight of mobility
+W1 = 1.0   # default weight of territory
+W2 = 0.2   # default weight of mobility
 
 
-def evaluate(state, color, king=False):
+def evaluate(state, color, king=False, w1=W1, w2=W2):
     """Heuristic 1 by default (queen-move territory); king=True counts
-    territory in king moves instead (Heuristic 2)."""
+    territory in king moves instead (Heuristic 2). w1 and w2 weigh territory
+    and mobility."""
 
     if color == WHITE:
         opponent = BLACK
@@ -138,7 +135,7 @@ def evaluate(state, color, king=False):
                 elif opp_dist[row][column] < my_dist[row][column]:
                     territory = territory -1
 
-    return W1 * territory + W2 * TOTAL_mobility
+    return w1 * territory + w2 * TOTAL_mobility
 
 
 # Heuristic 1: territory counted in queen moves (+ mobility)
